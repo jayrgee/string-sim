@@ -4,37 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111312">
-  <title>Low End — Bass String Simulator</title>
+  <title>Bass String Simulator</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Low End home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>LOW END<span class="brand-dot">.</span></span></a>
-      <span class="top-label">AN INTERACTIVE STRING STUDY</span>
-      <span class="top-index">NO. 001 <span>/</span> SOUND LAB</span>
-    </header>
-
-    <main>
-      <section class="intro">
-        <div class="eyebrow"><span class="status-dot"></span> SOUND EXPERIMENT 001</div>
-        <h1>Feel the <em>low end.</em></h1>
-        <p>One string. Endless vibration. Pluck it and watch the physics of sound come to life.</p>
-      </section>
-
+  <main>
+      <h1>Bass string</h1>
       <section class="instrument" aria-labelledby="instrument-heading">
         <div class="instrument-top">
-          <div>
-            <div class="section-kicker"><span class="kicker-line"></span> THE INSTRUMENT</div>
-            <h2 id="instrument-heading">Bass string <span>/</span> <span id="string-name">E1</span></h2>
-          </div>
-          <div class="instrument-meta"><span class="live-dot"></span> INTERACTIVE <span class="meta-separator">/</span> <span id="frequency">41.20</span> HZ</div>
+          <h2 id="instrument-heading"><span id="string-name">E1</span> <span class="instrument-meta">/ <span id="frequency">41.20</span> Hz</span></h2>
+          <span class="stage-instruction">Click or drag to pluck</span>
         </div>
 
         <div class="string-stage" id="string-stage">
-          <div class="stage-grid" aria-hidden="true"></div>
-          <div class="stage-topline"><span>STRING VIBRATION</span><span>DRAG OR CLICK TO PLUCK <span class="arrow">↗</span></span></div>
           <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="Bass string. Click or drag along the string to pluck it." preserveAspectRatio="none">
             <defs>
               <linearGradient id="string-gradient" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#7c8175"/><stop offset=".18" stop-color="#f2edcc"/><stop offset=".52" stop-color="#e0e5c4"/><stop offset=".86" stop-color="#f2edcc"/><stop offset="1" stop-color="#777c70"/></linearGradient>
@@ -47,29 +30,23 @@
             <g class="anchor"><circle cx="935" cy="130" r="13"/><circle cx="935" cy="130" r="4"/></g>
             <circle id="pluck-marker" cx="500" cy="130" r="5" class="pluck-marker"/>
           </svg>
-          <div class="stage-bottomline"><span>FIXED END</span><span class="stage-hint"><span class="hint-icon">✳</span> PLUCK ANYWHERE ON THE STRING</span><span>FIXED END</span></div>
         </div>
 
         <div class="instrument-footer">
           <div class="play-group">
-            <button type="button" class="play-button" id="pluck-button"><span class="play-icon">▶</span> PLUCK STRING</button>
-            <span class="key-hint">or press <kbd>SPACE</kbd></span>
+            <button type="button" class="play-button" id="pluck-button">Pluck string</button>
+            <span class="key-hint">or press <kbd>Space</kbd></span>
           </div>
-          <div class="signal"><span class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>READY TO PLAY</span></div>
+          <div class="signal"><span>READY TO PLAY</span></div>
         </div>
         <p id="audio-status" class="sr-only" role="status"></p>
       </section>
 
       <section class="controls-section" aria-labelledby="controls-heading">
-        <div class="controls-header">
-          <div><div class="section-kicker"><span class="kicker-line"></span> MAKE IT YOURS</div><h2 id="controls-heading">Shape the sound<span class="heading-dot">.</span></h2></div>
-          <p>Small adjustments, different vibrations.</p>
-        </div>
+        <h2 id="controls-heading">Controls</h2>
         <div class="controls-grid">
           <div class="control-card tuning-card">
-            <div class="control-number">01 <span>/</span> TUNING</div>
-            <div class="control-title">Choose a string <span class="control-symbol">↗</span></div>
-            <p>Four strings, four distinct voices.</p>
+            <div class="control-title">Tuning</div>
             <div class="note-selector" role="group" aria-label="Bass string tuning">
               <button type="button" class="note active" data-note="E1" aria-pressed="true"><strong>E</strong><small>41.20 Hz</small></button>
               <button type="button" class="note" data-note="A1" aria-pressed="false"><strong>A</strong><small>55.00 Hz</small></button>
@@ -78,28 +55,16 @@
             </div>
           </div>
           <div class="control-card">
-            <div class="control-number">02 <span>/</span> DECAY</div>
-            <div class="control-title"><label for="sustain">Sustain</label> <span class="control-symbol">◌</span></div>
-            <p>How long the string rings out.</p>
+            <div class="control-title"><label for="sustain">Sustain</label></div>
             <div class="range-wrap"><div class="range-value"><span>SHORT</span><output id="sustain-value" for="sustain">MEDIUM</output><span>LONG</span></div><input id="sustain" type="range" min="0" max="100" value="55" aria-label="Sustain"></div>
           </div>
           <div class="control-card">
-            <div class="control-number">03 <span>/</span> OUTPUT</div>
-            <div class="control-title"><label for="volume">Volume</label> <span class="control-symbol">◖))</span></div>
-            <p>Set your listening level.</p>
+            <div class="control-title"><label for="volume">Volume</label></div>
             <div class="range-wrap"><div class="range-value"><span>QUIET</span><output id="volume-value" for="volume">60%</output><span>LOUD</span></div><input id="volume" type="range" min="0" max="100" value="60" aria-label="Volume"></div>
           </div>
         </div>
       </section>
 
-      <section class="about">
-        <div class="about-mark" aria-hidden="true">∿</div>
-        <div><div class="section-kicker">A LITTLE BIT OF SCIENCE</div><h2>Sound you can <em>see.</em></h2></div>
-        <p>A pluck sends waves traveling along the string. Their reflections create the rich, resonant tone you hear. This little experiment uses Karplus–Strong synthesis to bring it to life.</p>
-        <span class="about-index">01 — 03</span>
-      </section>
-    </main>
-    <footer><span>LOW END<span class="brand-dot">.</span> <span class="footer-divider">/</span> A STUDY IN SOUND</span><span>MADE FOR CURIOUS EARS <span class="footer-star">✳</span></span></footer>
-  </div>
+  </main>
 </body>
 </html>
