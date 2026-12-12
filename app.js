@@ -6,6 +6,7 @@
     G2: { frequency: 97.9989, midi: 43 }
   };
   const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const tuningKeys = { e: 'E1', a: 'A1', d: 'D2', g: 'G2' };
   const stage = document.querySelector('#string-stage');
   const svg = document.querySelector('#string-svg');
   const stringPath = document.querySelector('#string-path');
@@ -192,7 +193,7 @@
     signal.classList.remove('playing');
     signal.setAttribute('aria-label', 'Not playing');
     status.className = 'sr-only';
-    status.textContent = 'String damped.';
+    status.textContent = 'String muted.';
   }
 
   function updatePointer(event) {
@@ -236,27 +237,36 @@
   document.addEventListener('keydown', event => {
     const target = event.target;
     const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
-      (target.tagName === 'INPUT' && target.type !== 'range');
+      (target.tagName === 'INPUT' && target.type !== 'range' && target.type !== 'radio');
+    if (!editing && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'p' || key === 'm') {
+        event.preventDefault();
+        if (key === 'p') pluck();
+        else damp();
+        return;
+      }
+      if (Object.hasOwn(tuningKeys, key)) {
+        event.preventDefault();
+        document.querySelector(`input[name="tuning"][value="${tuningKeys[key]}"]`).click();
+        return;
+      }
+    }
     if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
         /^[0-9]$/.test(event.key) && !editing) {
       event.preventDefault();
       selectFret(Number(event.key));
       return;
     }
-    if (event.code === 'Space' && !event.repeat && !editing && target.tagName !== 'BUTTON') {
+    if (event.code === 'Space' && !event.repeat && !editing &&
+        target.tagName !== 'BUTTON' && (target.type !== 'radio' || target.checked)) {
       event.preventDefault();
       pluck();
     }
   });
-  document.querySelectorAll('.note').forEach(button => {
-    button.addEventListener('click', () => {
-      document.querySelectorAll('.note').forEach(note => {
-        note.classList.remove('active');
-        note.setAttribute('aria-pressed', 'false');
-      });
-      button.classList.add('active');
-      button.setAttribute('aria-pressed', 'true');
-      tuning = button.dataset.note;
+  document.querySelectorAll('input[name="tuning"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      tuning = radio.value;
       updatePitch();
     });
   });

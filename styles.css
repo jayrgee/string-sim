@@ -13,6 +13,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid #d1ed9a; outline-
 main { max-width: 1000px; margin: 0 auto; padding: 48px 24px; }
 h1 { margin: 0 0 28px; font-size: 28px; font-weight: 600; }
 h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.tuning { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
+.tuning legend { margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.tuning-hint { color: #a7b3a2; font-size: 12px; font-weight: 400; margin-left: 8px; }
+.tuning-options { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.tuning-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+.tuning-options input { margin: 0; accent-color: #d1ed9a; }
+.tuning-options small { color: #a7b3a2; font-size: 11px; }
 
 .instrument { border: 1px solid #343a32; background: #191d1a; }
 .instrument-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; }
@@ -52,11 +59,6 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 .controls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .control-card { border: 1px solid #343a32; padding: 20px; }
 .control-title { font-size: 14px; font-weight: 600; }
-.note-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 18px; }
-.note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border: 1px solid #3b4638; background: #222822; color: #bdc8b7; cursor: pointer; }
-.note:hover { border-color: #a6bd94; }
-.note.active { background: #d1ed9a; color: #1b2718; border-color: #d1ed9a; }
-.note small { font-size: 10px; white-space: nowrap; }
 .range-wrap { margin-top: 22px; }
 .range-value { display: flex; justify-content: space-between; color: #a7b3a2; font-size: 10px; }
 .range-value output { color: #d2e8b8; }
@@ -80,5 +82,4 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
   .fret-label { display: block; margin-bottom: 6px; }
   .fret-selector { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .controls-grid { grid-template-columns: 1fr; }
-  .tuning-card { grid-column: auto; }
 }

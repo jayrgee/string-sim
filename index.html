@@ -11,6 +11,15 @@
 <body>
   <main>
       <h1>Bass string</h1>
+      <fieldset class="tuning">
+        <legend>Tuning <span class="tuning-hint">E / A / D / G</span></legend>
+        <div class="tuning-options">
+          <label><input type="radio" name="tuning" value="E1" checked> E <small>41.20 Hz</small></label>
+          <label><input type="radio" name="tuning" value="A1"> A <small>55.00 Hz</small></label>
+          <label><input type="radio" name="tuning" value="D2"> D <small>73.42 Hz</small></label>
+          <label><input type="radio" name="tuning" value="G2"> G <small>98.00 Hz</small></label>
+        </div>
+      </fieldset>
       <section class="instrument" aria-labelledby="instrument-heading">
         <div class="instrument-top">
           <h2 id="instrument-heading"><span id="string-name">E1</span> <span class="instrument-meta">/ <span id="frequency">41.20</span> Hz</span></h2>
@@ -63,9 +72,9 @@
 
         <div class="instrument-footer">
           <div class="play-group">
-            <button type="button" class="play-button" id="pluck-button">Pluck string</button>
-            <button type="button" class="damp-button" id="damp-button">Damp string</button>
-            <span class="key-hint">or press <kbd>Space</kbd></span>
+            <button type="button" class="play-button" id="pluck-button">Pluck</button>
+            <button type="button" class="damp-button" id="damp-button">Mute</button>
+            <span class="key-hint"><kbd>Space</kbd> / <kbd>P</kbd> to pluck · <kbd>M</kbd> to mute</span>
           </div>
           <span class="signal" role="img" aria-label="Not playing"></span>
         </div>
@@ -75,18 +84,9 @@
       <section class="controls-section" aria-labelledby="controls-heading">
         <h2 id="controls-heading">Controls</h2>
         <div class="controls-grid">
-          <div class="control-card tuning-card">
-            <div class="control-title">Tuning</div>
-            <div class="note-selector" role="group" aria-label="Bass string tuning">
-              <button type="button" class="note active" data-note="E1" aria-pressed="true"><strong>E</strong><small>41.20 Hz</small></button>
-              <button type="button" class="note" data-note="A1" aria-pressed="false"><strong>A</strong><small>55.00 Hz</small></button>
-              <button type="button" class="note" data-note="D2" aria-pressed="false"><strong>D</strong><small>73.42 Hz</small></button>
-              <button type="button" class="note" data-note="G2" aria-pressed="false"><strong>G</strong><small>98.00 Hz</small></button>
-            </div>
-          </div>
           <div class="control-card">
             <div class="control-title"><label for="sustain">Sustain</label></div>
-            <div class="range-wrap"><div class="range-value"><span>THUD</span><output id="sustain-value" for="sustain">60%</output><span>SUSTAINED</span></div><input id="sustain" type="range" min="0" max="100" value="60" aria-label="Sustain"></div>
+            <div class="range-wrap"><div class="range-value"><span>THUD</span><output id="sustain-value" for="sustain">5%</output><span>SUSTAINED</span></div><input id="sustain" type="range" min="0" max="100" value="5" aria-label="Sustain"></div>
             <p class="control-hint">Applies to the next pluck.</p>
           </div>
           <div class="control-card">
