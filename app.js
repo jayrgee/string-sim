@@ -29,7 +29,6 @@
   let dragPosition = null;
   let vibration = null;
   let animationId = 0;
-  let signalTimer;
   let dampingGeneration = 0;
   const activeVoices = new Set();
 
@@ -156,17 +155,16 @@
         source.disconnect();
         filter.disconnect();
         voiceGain.disconnect();
+        if (activeVoices.size === 0) {
+          signal.classList.remove('playing');
+          signal.setAttribute('aria-label', 'Not playing');
+        }
       };
       source.start();
       vibration = { started: performance.now(), decay, frequency, position: pluckPosition };
       startAnimation();
       signal.classList.add('playing');
-      signal.lastElementChild.textContent = 'STRING RESONATING';
-      clearTimeout(signalTimer);
-      signalTimer = setTimeout(() => {
-        signal.classList.remove('playing');
-        signal.lastElementChild.textContent = 'READY TO PLAY';
-      }, Math.min(12000, decay * 3000));
+      signal.setAttribute('aria-label', 'Playing');
       status.className = 'sr-only';
       status.textContent = `Playing ${document.querySelector('#string-name').textContent}.`;
     } catch (error) {
@@ -191,9 +189,8 @@
       vibration.dampedAt = performance.now();
       startAnimation();
     }
-    clearTimeout(signalTimer);
     signal.classList.remove('playing');
-    signal.lastElementChild.textContent = 'READY TO PLAY';
+    signal.setAttribute('aria-label', 'Not playing');
     status.className = 'sr-only';
     status.textContent = 'String damped.';
   }

@@ -42,9 +42,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .play-button:hover { background: #e2f8b4; }
 .damp-button { background: transparent; color: #e9ebdf; border: 1px solid #53644f; padding: 11px 17px; font-weight: 600; cursor: pointer; }
 .damp-button:hover { border-color: #d1ed9a; }
-.key-hint, .signal { color: #a7b3a2; font-size: 12px; }
+.key-hint { color: #a7b3a2; font-size: 12px; }
 kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
-.signal.playing { color: #d1ed9a; }
+.signal { flex: 0 0 10px; height: 10px; border-radius: 50%; background: #455141; }
+.signal.playing { background: #d1ed9a; }
 
 .controls-section { margin-top: 32px; }
 .controls-section h2 { margin-bottom: 16px; }
@@ -75,7 +76,6 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 @media (max-width: 420px) {
   .instrument-top, .instrument-footer { padding: 16px; }
   #string-svg { height: 180px; }
-  .signal { display: none; }
   .fret-controls { display: block; }
   .fret-label { display: block; margin-bottom: 6px; }
   .fret-selector { grid-template-columns: repeat(5, minmax(0, 1fr)); }
