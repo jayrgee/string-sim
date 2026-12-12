@@ -64,6 +64,7 @@
         <div class="instrument-footer">
           <div class="play-group">
             <button type="button" class="play-button" id="pluck-button">Pluck string</button>
+            <button type="button" class="damp-button" id="damp-button">Damp string</button>
             <span class="key-hint">or press <kbd>Space</kbd></span>
           </div>
           <div class="signal"><span>READY TO PLAY</span></div>
@@ -85,7 +86,8 @@
           </div>
           <div class="control-card">
             <div class="control-title"><label for="sustain">Sustain</label></div>
-            <div class="range-wrap"><div class="range-value"><span>SHORT</span><output id="sustain-value" for="sustain">MEDIUM</output><span>LONG</span></div><input id="sustain" type="range" min="0" max="100" value="55" aria-label="Sustain"></div>
+            <div class="range-wrap"><div class="range-value"><span>THUD</span><output id="sustain-value" for="sustain">60%</output><span>SUSTAINED</span></div><input id="sustain" type="range" min="0" max="100" value="60" aria-label="Sustain"></div>
+            <p class="control-hint">Applies to the next pluck.</p>
           </div>
           <div class="control-card">
             <div class="control-title"><label for="volume">Volume</label></div>

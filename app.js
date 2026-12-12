@@ -30,6 +30,8 @@
   let vibration = null;
   let animationId = 0;
   let signalTimer;
+  let dampingGeneration = 0;
+  const activeVoices = new Set();
 
   for (let number = 1; number <= 20; number++) {
     const position = 935 - 870 * 2 ** (-number / 12);
@@ -76,7 +78,8 @@
         displacement = x < pluckPosition ? dragPosition * x / pluckPosition : dragPosition * (1 - x) / (1 - pluckPosition);
       } else if (vibration) {
         const elapsed = (time - vibration.started) / 1000;
-        const envelope = Math.exp(-elapsed / vibration.decay);
+        const damping = vibration.dampedAt === undefined ? 1 : Math.max(0, 1 - (time - vibration.dampedAt) / 40);
+        const envelope = Math.exp(-elapsed / vibration.decay) * damping;
         for (let harmonic = 1; harmonic <= 6; harmonic++) {
           const coefficient = Math.sin(Math.PI * harmonic * vibration.position) / (harmonic * harmonic);
           displacement += coefficient * Math.sin(Math.PI * harmonic * x) * Math.cos(2 * Math.PI * harmonic * vibration.frequency * elapsed) * Math.exp(-elapsed * harmonic * 0.6);
@@ -100,6 +103,7 @@
   }
 
   async function pluck() {
+    const generation = dampingGeneration;
     try {
       if (!audioContext) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -110,8 +114,10 @@
         masterGain.connect(audioContext.destination);
       }
       if (audioContext.state !== 'running') await audioContext.resume();
+      if (generation !== dampingGeneration) return;
 
-      const decay = 0.6 + Number(sustain.value) / 100 * 3.4;
+      const sustainAmount = Number(sustain.value) / 100;
+      const decay = 0.085 + sustainAmount * 3.915;
       const sampleRate = audioContext.sampleRate;
       const length = Math.ceil(sampleRate * Math.min(12, decay * 3));
       const buffer = audioContext.createBuffer(1, length, sampleRate);
@@ -128,7 +134,8 @@
       let index = 0;
       for (let i = 0; i < length; i++) {
         const next = (index + 1) % period;
-        samples[i] = ring[index];
+        const tailFade = sustainAmount === 1 ? 1 : Math.min(1, (length - 1 - i) / (sampleRate * 0.01));
+        samples[i] = ring[index] * tailFade;
         ring[index] = (ring[index] + ring[next]) * 0.5 * feedback;
         index = next;
       }
@@ -136,10 +143,20 @@
       source.buffer = buffer;
       const filter = audioContext.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 800;
+      filter.frequency.value = 260 + 540 * sustainAmount;
       filter.Q.value = 0.7;
+      const voiceGain = audioContext.createGain();
       source.connect(filter);
-      filter.connect(masterGain);
+      filter.connect(voiceGain);
+      voiceGain.connect(masterGain);
+      const voice = { source, filter, gain: voiceGain };
+      activeVoices.add(voice);
+      source.onended = () => {
+        activeVoices.delete(voice);
+        source.disconnect();
+        filter.disconnect();
+        voiceGain.disconnect();
+      };
       source.start();
       vibration = { started: performance.now(), decay, frequency, position: pluckPosition };
       startAnimation();
@@ -157,6 +174,28 @@
       status.textContent = `Unable to play audio: ${error.message}`;
       console.error('Unable to play audio:', error);
     }
+  }
+
+  function damp() {
+    dampingGeneration++;
+    if (audioContext) {
+      const now = audioContext.currentTime;
+      activeVoices.forEach(voice => {
+        voice.gain.gain.setValueAtTime(1, now);
+        voice.gain.gain.linearRampToValueAtTime(0, now + 0.04);
+        voice.source.stop(now + 0.04);
+      });
+      activeVoices.clear();
+    }
+    if (vibration) {
+      vibration.dampedAt = performance.now();
+      startAnimation();
+    }
+    clearTimeout(signalTimer);
+    signal.classList.remove('playing');
+    signal.lastElementChild.textContent = 'READY TO PLAY';
+    status.className = 'sr-only';
+    status.textContent = 'String damped.';
   }
 
   function updatePointer(event) {
@@ -196,15 +235,18 @@
     startAnimation();
   });
   document.querySelector('#pluck-button').addEventListener('click', pluck);
+  document.querySelector('#damp-button').addEventListener('click', damp);
   document.addEventListener('keydown', event => {
+    const target = event.target;
+    const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
+      (target.tagName === 'INPUT' && target.type !== 'range');
     if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        /^[0-9]$/.test(event.key) &&
-        !/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) &&
-        !event.target.isContentEditable) {
+        /^[0-9]$/.test(event.key) && !editing) {
+      event.preventDefault();
       selectFret(Number(event.key));
       return;
     }
-    if (event.code === 'Space' && !event.repeat && !/^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) {
+    if (event.code === 'Space' && !event.repeat && !editing && target.tagName !== 'BUTTON') {
       event.preventDefault();
       pluck();
     }
@@ -234,8 +276,7 @@
     button.addEventListener('click', () => selectFret(Number(button.dataset.fret)));
   });
   sustain.addEventListener('input', () => {
-    const value = Number(sustain.value);
-    document.querySelector('#sustain-value').textContent = value < 34 ? 'SHORT' : value < 67 ? 'MEDIUM' : 'LONG';
+    document.querySelector('#sustain-value').textContent = `${sustain.value}%`;
   });
   volume.addEventListener('input', () => {
     document.querySelector('#volume-value').textContent = `${volume.value}%`;
