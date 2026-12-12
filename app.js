@@ -85,7 +85,12 @@
       }
       const source = audioContext.createBufferSource();
       source.buffer = buffer;
-      source.connect(masterGain);
+      const filter = audioContext.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 800;
+      filter.Q.value = 0.7;
+      source.connect(filter);
+      filter.connect(masterGain);
       source.start();
       vibration = { started: performance.now(), decay, frequency, position: pluckPosition };
       startAnimation();
