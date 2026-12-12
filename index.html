@@ -14,20 +14,49 @@
       <section class="instrument" aria-labelledby="instrument-heading">
         <div class="instrument-top">
           <h2 id="instrument-heading"><span id="string-name">E1</span> <span class="instrument-meta">/ <span id="frequency">41.20</span> Hz</span></h2>
-          <span class="stage-instruction">Click or drag to pluck</span>
+          <span class="stage-instruction">Select a fret or press 0–9, then pluck</span>
         </div>
 
         <div class="string-stage" id="string-stage">
+          <div class="fret-controls">
+            <span class="fret-label" id="fret-label">Fret</span>
+            <div class="fret-selector" role="group" aria-labelledby="fret-label">
+              <button type="button" class="fret-button active" data-fret="0" aria-label="Open string" aria-pressed="true">0</button>
+              <button type="button" class="fret-button" data-fret="1" aria-label="Fret 1" aria-pressed="false">1</button>
+              <button type="button" class="fret-button" data-fret="2" aria-label="Fret 2" aria-pressed="false">2</button>
+              <button type="button" class="fret-button" data-fret="3" aria-label="Fret 3" aria-pressed="false">3</button>
+              <button type="button" class="fret-button" data-fret="4" aria-label="Fret 4" aria-pressed="false">4</button>
+              <button type="button" class="fret-button" data-fret="5" aria-label="Fret 5" aria-pressed="false">5</button>
+              <button type="button" class="fret-button" data-fret="6" aria-label="Fret 6" aria-pressed="false">6</button>
+              <button type="button" class="fret-button" data-fret="7" aria-label="Fret 7" aria-pressed="false">7</button>
+              <button type="button" class="fret-button" data-fret="8" aria-label="Fret 8" aria-pressed="false">8</button>
+              <button type="button" class="fret-button" data-fret="9" aria-label="Fret 9" aria-pressed="false">9</button>
+              <button type="button" class="fret-button" data-fret="10" aria-label="Fret 10" aria-pressed="false">10</button>
+              <button type="button" class="fret-button" data-fret="11" aria-label="Fret 11" aria-pressed="false">11</button>
+              <button type="button" class="fret-button" data-fret="12" aria-label="Fret 12" aria-pressed="false">12</button>
+              <button type="button" class="fret-button" data-fret="13" aria-label="Fret 13" aria-pressed="false">13</button>
+              <button type="button" class="fret-button" data-fret="14" aria-label="Fret 14" aria-pressed="false">14</button>
+              <button type="button" class="fret-button" data-fret="15" aria-label="Fret 15" aria-pressed="false">15</button>
+              <button type="button" class="fret-button" data-fret="16" aria-label="Fret 16" aria-pressed="false">16</button>
+              <button type="button" class="fret-button" data-fret="17" aria-label="Fret 17" aria-pressed="false">17</button>
+              <button type="button" class="fret-button" data-fret="18" aria-label="Fret 18" aria-pressed="false">18</button>
+              <button type="button" class="fret-button" data-fret="19" aria-label="Fret 19" aria-pressed="false">19</button>
+              <button type="button" class="fret-button" data-fret="20" aria-label="Fret 20" aria-pressed="false">20</button>
+            </div>
+          </div>
           <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="Bass string. Click or drag along the string to pluck it." preserveAspectRatio="none">
             <defs>
               <linearGradient id="string-gradient" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#7c8175"/><stop offset=".18" stop-color="#f2edcc"/><stop offset=".52" stop-color="#e0e5c4"/><stop offset=".86" stop-color="#f2edcc"/><stop offset="1" stop-color="#777c70"/></linearGradient>
               <filter id="glow" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="3"/></filter>
             </defs>
-            <line x1="65" y1="130" x2="935" y2="130" class="rest-line"/>
+            <g id="fret-ticks" aria-hidden="true"></g>
+            <line id="muted-string" x1="65" y1="130" x2="65" y2="130" class="muted-string"/>
+            <line id="rest-line" x1="65" y1="130" x2="935" y2="130" class="rest-line"/>
             <path id="string-glow" d="M 65 130 L 935 130" class="string-glow"/>
             <path id="string-path" d="M 65 130 L 935 130" class="string-path"/>
             <g class="anchor"><circle cx="65" cy="130" r="13"/><circle cx="65" cy="130" r="4"/></g>
             <g class="anchor"><circle cx="935" cy="130" r="13"/><circle cx="935" cy="130" r="4"/></g>
+            <line id="fret-marker" x1="65" y1="105" x2="65" y2="155" class="fret-marker" visibility="hidden"/>
             <circle id="pluck-marker" cx="500" cy="130" r="5" class="pluck-marker"/>
           </svg>
         </div>

@@ -17,9 +17,19 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .instrument { border: 1px solid #343a32; background: #191d1a; }
 .instrument-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; }
 .instrument-meta, .stage-instruction { color: #a7b3a2; font-size: 13px; font-weight: 400; }
-.string-stage { position: relative; margin: 0 16px; background: #111713; border: 1px solid #303a2e; overflow: hidden; touch-action: none; cursor: crosshair; }
-#string-svg { display: block; width: 100%; height: 220px; overflow: visible; }
+.string-stage { position: relative; margin: 0 16px; background: #111713; border: 1px solid #303a2e; }
+.fret-controls { display: flex; align-items: center; gap: 12px; padding: 14px 14px 0; }
+.fret-label { color: #a7b3a2; font-size: 13px; }
+.fret-selector { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); flex: 1; min-width: 0; gap: 3px; padding: 3px 3px 8px; }
+.fret-button { min-width: 0; min-height: 38px; padding: 0; border: 1px solid #3b4638; background: #222822; color: #bdc8b7; font-size: 12px; cursor: pointer; }
+.fret-button:hover { border-color: #a6bd94; }
+.fret-button.active { background: #d1ed9a; border-color: #d1ed9a; color: #1b2718; }
+#string-svg { display: block; width: 100%; height: 220px; overflow: hidden; touch-action: none; cursor: crosshair; }
 .rest-line { stroke: #a8ba9a; stroke-width: 1; stroke-dasharray: 3 7; opacity: .22; }
+.muted-string { stroke: #667060; stroke-width: 2; opacity: .5; vector-effect: non-scaling-stroke; }
+.fret-marker { stroke: #d1ed9a; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.fret-tick { stroke: #819579; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.fret-hit { stroke: transparent; stroke-width: 20; cursor: pointer; }
 .string-path { fill: none; stroke: url(#string-gradient); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .string-glow { fill: none; stroke: #d9ecb5; stroke-width: 8; opacity: .22; filter: url(#glow); vector-effect: non-scaling-stroke; }
 .anchor circle:first-child { fill: #151b15; stroke: #53664d; stroke-width: 1.5; }
@@ -36,7 +46,7 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 
 .controls-section { margin-top: 32px; }
 .controls-section h2 { margin-bottom: 16px; }
-.controls-grid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; }
+.controls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .control-card { border: 1px solid #343a32; padding: 20px; }
 .control-title { font-size: 14px; font-weight: 600; }
 .note-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 18px; }
@@ -54,12 +64,18 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 @media (max-width: 700px) {
   main { padding: 32px 16px; }
   .controls-grid { grid-template-columns: 1fr 1fr; }
-  .tuning-card { grid-column: span 2; }
+  .fret-selector { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+}
+@media (max-width: 500px) {
+  .fret-selector { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .instrument-top, .instrument-footer { padding: 16px; }
   #string-svg { height: 180px; }
   .signal { display: none; }
+  .fret-controls { display: block; }
+  .fret-label { display: block; margin-bottom: 6px; }
+  .fret-selector { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .controls-grid { grid-template-columns: 1fr; }
   .tuning-card { grid-column: auto; }
 }
