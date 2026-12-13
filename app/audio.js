@@ -24,8 +24,8 @@ function createStringAudio({ getSettings, onPlayingChange }) {
     const length = Math.ceil(sampleRate * Math.min(12, decay * 3));
     const buffer = audioContext.createBuffer(1, length, sampleRate);
     const samples = buffer.getChannelData(0);
-    // The averaging filter contributes half a sample of delay.
-    const period = Math.max(2, Math.round(sampleRate / frequency - 0.5));
+    // Averaging with the next sample advances the loop by half a sample.
+    const period = Math.max(2, Math.round(sampleRate / frequency + 0.5));
     const ring = new Float32Array(period);
     for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
     // Comb filtering models the cancellation caused by the pluck location.
