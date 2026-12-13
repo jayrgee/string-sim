@@ -21,10 +21,12 @@ function createHarness() {
     '#bass-tunings', '#guitar-tunings'
   ].map(id => [id, {
     value: '5',
-    classList: { toggle() {} },
-    setAttribute() {},
-    addEventListener() {}
+    classList: { toggle(name, active) { this[name] = active; } },
+    setAttribute(name, value) { this[name] = value; },
+    addEventListener(name, callback) { this[name] = callback; }
   }]));
+  elements['#string-name'].textContent = 'E1';
+  elements['#volume'].value = '60';
   function radioGroup(values) {
     const radios = values.map((value, index) => ({
       value,
@@ -56,19 +58,37 @@ function createHarness() {
   };
   const selected = [];
   const plucks = [];
+  const audioState = { vibration: null, error: null, settings: [], volumes: [], mutes: 0 };
+  const viewState = { animations: [], mutes: 0 };
+  const errors = [];
   let onFretSelect;
   runInNewContext(`${fretSource}\n${source}`, {
     document,
+    console: { error: (...args) => errors.push(args) },
     createStringView: callbacks => {
       onFretSelect = callbacks.onFretSelect;
-      return { setFret: number => selected.push(number), getPluckPosition: () => 0.5 };
+      return {
+        setFret: number => selected.push(number),
+        getPluckPosition: () => 0.5,
+        animatePluck: vibration => viewState.animations.push(vibration),
+        mute: () => viewState.mutes++
+      };
     },
-    createStringAudio: ({ getSettings }) => ({
-      pluck() { plucks.push(getSettings().frequency); return Promise.resolve(null); }
+    createStringAudio: ({ getSettings, onPlayingChange }) => ({
+      pluck() {
+        const settings = getSettings();
+        audioState.settings.push(settings);
+        plucks.push(settings.frequency);
+        if (audioState.error) return Promise.reject(audioState.error);
+        if (audioState.vibration) onPlayingChange(true);
+        return Promise.resolve(audioState.vibration);
+      },
+      mute() { audioState.mutes++; onPlayingChange(false); },
+      setVolume(value) { audioState.volumes.push(value); }
     })
   });
   return {
-    selected, frets, elements, plucks, instruments, tunings,
+    selected, frets, elements, plucks, instruments, tunings, audioState, viewState, errors,
     selectTick: number => onFretSelect(number),
     press(key, target = { tagName: 'BODY' }, options = {}) {
       const event = {
@@ -82,6 +102,78 @@ function createHarness() {
     }
   };
 }
+
+describe('App controls', () => {
+  test('pluck and mute coordinate playback, animation and status', async () => {
+    const app = createHarness();
+    const vibration = { frequency: 41.2034, position: 0.5, decay: 1 };
+    app.audioState.vibration = vibration;
+
+    await app.elements['#pluck-button'].click();
+    assert.deepEqual(app.viewState.animations, [vibration]);
+    assert.equal(app.elements['.signal'].classList.playing, true);
+    assert.equal(app.elements['.signal']['aria-label'], 'Playing');
+    assert.equal(app.elements['#audio-status'].className, 'sr-only');
+    assert.equal(app.elements['#audio-status'].textContent, 'Playing E1.');
+
+    app.elements['#damp-button'].click();
+    assert.equal(app.audioState.mutes, 1);
+    assert.equal(app.viewState.mutes, 1);
+    assert.equal(app.elements['.signal'].classList.playing, false);
+    assert.equal(app.elements['.signal']['aria-label'], 'Not playing');
+    assert.equal(app.elements['#audio-status'].textContent, 'String muted.');
+  });
+
+  test('slider input updates the display and audio settings', async () => {
+    const app = createHarness();
+    app.elements['#sustain'].value = '75';
+    app.elements['#sustain'].input();
+    app.elements['#volume'].value = '35';
+    app.elements['#volume'].input();
+
+    assert.equal(app.elements['#sustain-value'].textContent, '75%');
+    assert.equal(app.elements['#volume-value'].textContent, '35%');
+    assert.deepEqual(app.audioState.volumes, [35]);
+    assert.equal(app.plucks.length, 0);
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.audioState.settings[0].sustain, 75);
+    assert.equal(app.audioState.settings[0].volume, 35);
+  });
+
+  test('playback errors are shown and a successful retry clears the error', async () => {
+    const app = createHarness();
+    const error = new Error('Audio unavailable');
+    app.audioState.error = error;
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.elements['#audio-status'].className, 'audio-error');
+    assert.equal(app.elements['#audio-status'].textContent, 'Unable to play audio: Audio unavailable');
+    assert.equal(app.errors[0][1], error);
+    assert.deepEqual(app.viewState.animations, []);
+
+    app.audioState.error = null;
+    app.audioState.vibration = { frequency: 41.2034, position: 0.5, decay: 1 };
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.elements['#audio-status'].className, 'sr-only');
+    assert.equal(app.elements['#audio-status'].textContent, 'Playing E1.');
+    assert.equal(app.viewState.animations.length, 1);
+  });
+
+  test('playback shortcuts pluck and mute without hijacking editable controls', () => {
+    const app = createHarness();
+    assert.equal(app.press('p').prevented, true);
+    assert.equal(app.press(' ', { tagName: 'BODY' }, { code: 'Space' }).prevented, true);
+    assert.equal(app.plucks.length, 2);
+    assert.equal(app.press('m').prevented, true);
+    assert.equal(app.audioState.mutes, 1);
+    assert.equal(app.viewState.mutes, 1);
+
+    assert.equal(app.press('p', { tagName: 'INPUT', type: 'text' }).prevented, undefined);
+    assert.equal(app.press('m', { tagName: 'BODY' }, { ctrlKey: true }).prevented, undefined);
+    assert.equal(app.press(' ', { tagName: 'BUTTON' }, { code: 'Space' }).prevented, undefined);
+    assert.equal(app.plucks.length, 2);
+    assert.equal(app.audioState.mutes, 1);
+  });
+});
 
 describe('Fret keyboard shortcuts', () => {
   test('selecting a fret plucks its pitch for keyboard, button and string tick', () => {
