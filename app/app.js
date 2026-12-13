@@ -3,14 +3,24 @@
     E1: { frequency: 41.2034, midi: 28 },
     A1: { frequency: 55, midi: 33 },
     D2: { frequency: 73.4162, midi: 38 },
-    G2: { frequency: 97.9989, midi: 43 }
+    G2: { frequency: 97.9989, midi: 43 },
+    E2: { frequency: 82.4069, midi: 40 },
+    A2: { frequency: 110, midi: 45 },
+    D3: { frequency: 146.8324, midi: 50 },
+    G3: { frequency: 195.9977, midi: 55 },
+    B3: { frequency: 246.9417, midi: 59 },
+    E4: { frequency: 329.6276, midi: 64 }
   };
   const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  const tuningKeys = { e: 'E1', a: 'A1', d: 'D2', g: 'G2' };
+  const tuningKeys = {
+    bass: { e: 'E1', a: 'A1', d: 'D2', g: 'G2' },
+    guitar: { e: 'E2', a: 'A2', d: 'D3', g: 'G3', b: 'B3', h: 'E4' }
+  };
   const sustain = document.querySelector('#sustain');
   const volume = document.querySelector('#volume');
   const signal = document.querySelector('.signal');
   const status = document.querySelector('#audio-status');
+  let instrument = 'bass';
   let tuning = 'E1';
   let fretNumber = 0;
   let frequency = notes.E1.frequency;
@@ -81,9 +91,9 @@
         else mute();
         return;
       }
-      if (Object.hasOwn(tuningKeys, key)) {
+      if (Object.hasOwn(tuningKeys[instrument], key)) {
         event.preventDefault();
-        document.querySelector(`input[name="tuning"][value="${tuningKeys[key]}"]`).click();
+        document.querySelector(`input[name="tuning"][value="${tuningKeys[instrument][key]}"]`).click();
         return;
       }
     }
@@ -92,6 +102,14 @@
       event.preventDefault();
       pluck();
     }
+  });
+  document.querySelectorAll('input[name="instrument"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      instrument = radio.value;
+      document.querySelector('#bass-tunings').hidden = instrument !== 'bass';
+      document.querySelector('#guitar-tunings').hidden = instrument !== 'guitar';
+      document.querySelector(`input[name="tuning"][value="${tuningKeys[instrument].e}"]`).click();
+    });
   });
   document.querySelectorAll('input[name="tuning"]').forEach(radio => {
     radio.addEventListener('change', () => {

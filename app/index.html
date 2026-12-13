@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111312">
-  <title>Bass String Simulator</title>
+  <title>String Simulator</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
   <script src="audio.js" defer></script>
@@ -14,14 +14,30 @@
 </head>
 <body>
   <main>
-      <h1>Bass string</h1>
+      <h1>String simulator</h1>
       <fieldset class="tuning">
-        <legend>Tuning <span class="tuning-hint">E / A / D / G</span></legend>
+        <legend>Instrument</legend>
         <div class="tuning-options">
+          <label><input type="radio" name="instrument" value="bass" checked> Bass</label>
+          <label><input type="radio" name="instrument" value="guitar"> Guitar</label>
+        </div>
+      </fieldset>
+      <fieldset class="tuning">
+        <legend>Tuning</legend>
+        <div class="tuning-options" id="bass-tunings">
           <label><input type="radio" name="tuning" value="E1" checked> E <small>41.20 Hz</small></label>
           <label><input type="radio" name="tuning" value="A1"> A <small>55.00 Hz</small></label>
           <label><input type="radio" name="tuning" value="D2"> D <small>73.42 Hz</small></label>
           <label><input type="radio" name="tuning" value="G2"> G <small>98.00 Hz</small></label>
+        </div>
+        <div class="tuning-options" id="guitar-tunings" hidden>
+          <label><input type="radio" name="tuning" value="E2"> Low E <small>82.41 Hz</small></label>
+          <label><input type="radio" name="tuning" value="A2"> A <small>110.00 Hz</small></label>
+          <label><input type="radio" name="tuning" value="D3"> D <small>146.83 Hz</small></label>
+          <label><input type="radio" name="tuning" value="G3"> G <small>196.00 Hz</small></label>
+          <label><input type="radio" name="tuning" value="B3"> B <small>246.94 Hz</small></label>
+          <label><input type="radio" name="tuning" value="E4"> High E <small>329.63 Hz</small></label>
+          <small>Keyboard: E / A / D / G / B / H (high E)</small>
         </div>
       </fieldset>
       <section class="instrument" aria-labelledby="instrument-heading">
@@ -57,7 +73,7 @@
               <button type="button" class="fret-button" data-fret="20" aria-label="Fret 20" aria-pressed="false">20</button>
             </div>
           </div>
-          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="Bass string. Click or drag along the string to pluck it." preserveAspectRatio="none">
+          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="String. Click or drag along the string to pluck it." preserveAspectRatio="none">
             <defs>
               <linearGradient id="string-gradient" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#7c8175"/><stop offset=".18" stop-color="#f2edcc"/><stop offset=".52" stop-color="#e0e5c4"/><stop offset=".86" stop-color="#f2edcc"/><stop offset="1" stop-color="#777c70"/></linearGradient>
               <filter id="glow" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="3"/></filter>

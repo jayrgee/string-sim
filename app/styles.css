@@ -15,8 +15,8 @@ h1 { margin: 0 0 28px; font-size: 28px; font-weight: 600; }
 h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .tuning { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
 .tuning legend { margin-bottom: 10px; font-size: 14px; font-weight: 600; }
-.tuning-hint { color: #a7b3a2; font-size: 12px; font-weight: 400; margin-left: 8px; }
 .tuning-options { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.tuning-options[hidden] { display: none; }
 .tuning-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
 .tuning-options input { margin: 0; accent-color: #d1ed9a; }
 .tuning-options small { color: #a7b3a2; font-size: 11px; }

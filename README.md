@@ -1,8 +1,9 @@
-# Bass String Simulator
+# String Simulator
 
 Open `app/index.html` in a browser to play the string. No installation or server is required.
 
-- Use **E**, **A**, **D**, or **G** to select a string;
+- Choose bass or guitar; switching instruments selects its low E string and keeps the selected fret.
+- Use **E**, **A**, **D**, or **G** to select a string; on guitar, **B** selects B and **H** selects high E.
 - **0–9** to select a fret;
 - **Left/Right** to move between frets;
 - **Home/End** for the open string or fret 20;
@@ -24,7 +25,7 @@ The tests use Node's built-in test runner; no package installation is needed.
 ## Design decisions
 
 - **Simple, self-contained app:** A minimal, unbranded interface uses plain HTML, CSS and JavaScript. Files in `app/` can be opened directly without a server, build step or external dependencies.
-- **One string, four tunings:** Radio buttons select the standard E1, A1, D2 or G2 bass string. The selected note and frequency are displayed above the string.
+- **One string, two instruments:** Select a standard bass string (E1, A1, D2, G2) or six-string guitar string (E2, A2, D3, G3, B3, E4). Both use the same string synthesis; the selected note and frequency are displayed above the string.
 - **SVG visualization:** The string, fret markers and vibration are drawn in SVG. Clicking or dragging the string plucks it; pluck position affects the sound and animation.
 - **Fretting:** Frets 0–20 are available through buttons and markers on the string. Fret `n` raises frequency by `2 ** (n / 12)` and shortens the vibrating length by the inverse factor. Selecting a fret also plucks it.
 - **Audio:** Web Audio plays a Karplus–Strong synthesized string. Pluck-position comb filtering shapes the excitation, and a low-pass filter reduces harshness. Audio starts in response to user interaction; errors are shown in the interface.

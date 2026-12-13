@@ -17,16 +17,41 @@ function createHarness() {
   }));
   const elements = Object.fromEntries([
     '#sustain', '#volume', '.signal', '#audio-status', '#string-name', '#frequency',
-    '#pluck-button', '#damp-button', '#sustain-value', '#volume-value'
+    '#pluck-button', '#damp-button', '#sustain-value', '#volume-value',
+    '#bass-tunings', '#guitar-tunings'
   ].map(id => [id, {
     value: '5',
     classList: { toggle() {} },
     setAttribute() {},
     addEventListener() {}
   }]));
+  function radioGroup(values) {
+    const radios = values.map((value, index) => ({
+      value,
+      checked: index === 0,
+      addEventListener(name, callback) { this[name] = callback; },
+      click() {
+        if (this.checked) return;
+        radios.forEach(radio => { radio.checked = false; });
+        this.checked = true;
+        this.change();
+      }
+    }));
+    return radios;
+  }
+  const instruments = radioGroup(['bass', 'guitar']);
+  const tunings = radioGroup(['E1', 'A1', 'D2', 'G2', 'E2', 'A2', 'D3', 'G3', 'B3', 'E4']);
   const document = {
-    querySelector: selector => elements[selector],
-    querySelectorAll: selector => selector === '.fret-button' ? frets : [],
+    querySelector(selector) {
+      const match = /^input\[name="tuning"\]\[value="([^"]+)"\]$/.exec(selector);
+      return match ? tunings.find(radio => radio.value === match[1]) : elements[selector];
+    },
+    querySelectorAll(selector) {
+      if (selector === '.fret-button') return frets;
+      if (selector === 'input[name="instrument"]') return instruments;
+      if (selector === 'input[name="tuning"]') return tunings;
+      return [];
+    },
     addEventListener: (name, callback) => { listeners[name] = callback; }
   };
   const selected = [];
@@ -43,7 +68,8 @@ function createHarness() {
     })
   });
   return {
-    selected, frets, elements, plucks, selectTick: number => onFretSelect(number),
+    selected, frets, elements, plucks, instruments, tunings,
+    selectTick: number => onFretSelect(number),
     press(key, target = { tagName: 'BODY' }, options = {}) {
       const event = {
         key, code: key, target, repeat: false,
@@ -68,6 +94,48 @@ describe('Fret keyboard shortcuts', () => {
     for (const [actual, expected] of app.plucks.map((value, i) => [value, [55, 82.41, 130.81, 41.20][i]])) {
       assert.ok(Math.abs(actual - expected) < 0.01);
     }
+  });
+
+  describe('Instrument and tuning selection', () => {
+    test('guitar shortcuts select all six strings and bass shortcuts are restored on switching back', () => {
+      const app = createHarness();
+      app.instruments[1].click();
+      assert.equal(app.elements['#bass-tunings'].hidden, true);
+      assert.equal(app.elements['#guitar-tunings'].hidden, false);
+      assert.equal(app.elements['#string-name'].textContent, 'E2');
+      assert.equal(app.elements['#frequency'].textContent, '82.41');
+
+      for (const [key, note, frequency] of [
+        ['a', 'A2', '110.00'], ['d', 'D3', '146.83'], ['g', 'G3', '196.00'],
+        ['b', 'B3', '246.94'], ['h', 'E4', '329.63'], ['e', 'E2', '82.41']
+      ]) {
+        assert.equal(app.press(key).prevented, true);
+        assert.equal(app.tunings.find(radio => radio.checked).value, note);
+        assert.equal(app.elements['#string-name'].textContent, note);
+        assert.equal(app.elements['#frequency'].textContent, frequency);
+      }
+
+      app.instruments[0].click();
+      assert.equal(app.elements['#bass-tunings'].hidden, false);
+      assert.equal(app.elements['#guitar-tunings'].hidden, true);
+      assert.equal(app.elements['#string-name'].textContent, 'E1');
+      app.press('g');
+      assert.equal(app.elements['#string-name'].textContent, 'G2');
+      assert.equal(app.press('h').prevented, undefined);
+    });
+
+    test('changing instrument preserves the fret and plucks the corresponding pitch', () => {
+      const app = createHarness();
+      app.press('5');
+      app.instruments[1].click();
+      assert.equal(app.elements['#string-name'].textContent, 'A2');
+      assert.equal(app.elements['#frequency'].textContent, '110.00');
+      assert.equal(app.plucks.length, 1, 'changing instrument must not pluck');
+      app.press('h');
+      app.press('5');
+      assert.equal(app.elements['#string-name'].textContent, 'A4');
+      assert.ok(Math.abs(app.plucks.at(-1) - 440) < 0.01);
+    });
   });
 
   test('arrow keys move between frets, including repeats, and clamp at both ends', () => {
