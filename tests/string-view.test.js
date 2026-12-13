@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(join(__dirname, '..', 'string-view.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'app', 'string-view.js'), 'utf8');
 
 class Element {
   constructor() {

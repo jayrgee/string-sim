@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(join(__dirname, '..', 'audio.js'), 'utf8');
+const source = readFileSync(join(__dirname, '..', 'app', 'audio.js'), 'utf8');
 
 function createHarness({ suspended = false, supported = true } = {}) {
   const contexts = [];
