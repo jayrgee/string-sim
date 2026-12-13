@@ -7,8 +7,6 @@
   };
   const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const tuningKeys = { e: 'E1', a: 'A1', d: 'D2', g: 'G2' };
-  const fretButtons = document.querySelectorAll('.fret-button');
-  const maxFret = Number(fretButtons[fretButtons.length - 1].dataset.fret);
   const sustain = document.querySelector('#sustain');
   const volume = document.querySelector('#volume');
   const signal = document.querySelector('.signal');
@@ -17,7 +15,14 @@
   let fretNumber = 0;
   let frequency = notes.E1.frequency;
 
-  const stringView = createStringView({ onFretSelect: selectFret, onPluck: pluck });
+  const frets = createFretController({
+    onSelect: number => {
+      fretNumber = number;
+      updatePitch();
+      pluck();
+    }
+  });
+  const stringView = createStringView({ onFretSelect: frets.select, onPluck: pluck });
   const audio = createBassAudio({
     getSettings: () => ({
       frequency,
@@ -61,31 +66,13 @@
     status.textContent = 'String muted.';
   }
 
-  function selectFret(number) {
-    fretNumber = number;
-    fretButtons.forEach(option => {
-      const selected = Number(option.dataset.fret) === number;
-      option.classList.toggle('active', selected);
-      option.setAttribute('aria-pressed', String(selected));
-    });
-    updatePitch();
-    pluck();
-  }
-
   document.querySelector('#pluck-button').addEventListener('click', pluck);
   document.querySelector('#damp-button').addEventListener('click', mute);
   document.addEventListener('keydown', event => {
+    if (frets.handleKey(event)) return;
     const target = event.target;
     const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
       (target.tagName === 'INPUT' && target.type !== 'range' && target.type !== 'radio');
-    if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
-        target.tagName !== 'INPUT' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault();
-      const nextFret = event.key === 'Home' ? 0 : event.key === 'End' ? maxFret :
-        fretNumber + (event.key === 'ArrowRight' ? 1 : -1);
-      selectFret(Math.max(0, Math.min(maxFret, nextFret)));
-      return;
-    }
     if (!editing && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const key = event.key.toLowerCase();
       if (key === 'p' || key === 'm') {
@@ -100,12 +87,6 @@
         return;
       }
     }
-    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        /^[0-9]$/.test(event.key) && !editing) {
-      event.preventDefault();
-      selectFret(Number(event.key));
-      return;
-    }
     if (event.code === 'Space' && !event.repeat && !editing &&
         target.tagName !== 'BUTTON' && (target.type !== 'radio' || target.checked)) {
       event.preventDefault();
@@ -117,9 +98,6 @@
       tuning = radio.value;
       updatePitch();
     });
-  });
-  fretButtons.forEach(button => {
-    button.addEventListener('click', () => selectFret(Number(button.dataset.fret)));
   });
   sustain.addEventListener('input', () => {
     document.querySelector('#sustain-value').textContent = `${sustain.value}%`;

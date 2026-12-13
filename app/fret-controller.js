@@ -1,0 +1,43 @@
+function createFretController({ onSelect }) {
+  const buttons = document.querySelectorAll('.fret-button');
+  const maxFret = Number(buttons[buttons.length - 1].dataset.fret);
+  let current = 0;
+
+  function select(number) {
+    current = number;
+    buttons.forEach(button => {
+      const selected = Number(button.dataset.fret) === number;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    onSelect(number);
+  }
+
+  function handleKey(event) {
+    const target = event.target;
+    const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
+      (target.tagName === 'INPUT' && target.type !== 'range' && target.type !== 'radio');
+    if (editing || event.ctrlKey || event.metaKey || event.altKey) return false;
+
+    if (!event.shiftKey && target.tagName !== 'INPUT' &&
+        ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? maxFret :
+        current + (event.key === 'ArrowRight' ? 1 : -1);
+      select(Math.max(0, Math.min(maxFret, next)));
+      return true;
+    }
+    if (!event.repeat && /^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      select(Number(event.key));
+      return true;
+    }
+    return false;
+  }
+
+  buttons.forEach(button => {
+    button.addEventListener('click', () => select(Number(button.dataset.fret)));
+  });
+
+  return { select, handleKey };
+}

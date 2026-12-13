@@ -5,6 +5,7 @@ const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
 const source = readFileSync(join(__dirname, '..', 'app', 'app.js'), 'utf8');
+const fretSource = readFileSync(join(__dirname, '..', 'app', 'fret-controller.js'), 'utf8');
 
 function createHarness() {
   const listeners = {};
@@ -31,7 +32,7 @@ function createHarness() {
   const selected = [];
   const plucks = [];
   let onFretSelect;
-  runInNewContext(source, {
+  runInNewContext(`${fretSource}\n${source}`, {
     document,
     createStringView: callbacks => {
       onFretSelect = callbacks.onFretSelect;
