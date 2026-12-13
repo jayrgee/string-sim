@@ -7,12 +7,14 @@ const { runInNewContext } = require('node:vm');
 const source = readFileSync(join(__dirname, '..', 'app', 'fret-controller.js'), 'utf8');
 
 function createHarness() {
+  let focusedButton = null;
   const buttons = Array.from({ length: 21 }, (_, number) => ({
     dataset: { fret: String(number) },
     classList: {
       toggle(name, active) { this[name] = active; }
     },
     setAttribute(name, value) { this[name] = value; },
+    focus() { focusedButton = this; },
     addEventListener(name, callback) { this[name] = callback; }
   }));
   const createFretController = runInNewContext(`${source}\ncreateFretController`, {
@@ -27,7 +29,7 @@ function createHarness() {
       ...options
     };
   }
-  return { buttons, controller, selections, key };
+  return { buttons, controller, selections, key, getFocusedButton: () => focusedButton };
 }
 
 describe('Fret controller', () => {
@@ -55,6 +57,19 @@ describe('Fret controller', () => {
     assert.equal(controller.handleKey(key('ArrowRight', { tagName: 'BODY' }, { repeat: true })), true);
     assert.equal(selections.at(-1), 1);
     assert.equal(controller.handleKey(key('5', { tagName: 'BODY' }, { repeat: true })), false);
+  });
+
+  test('keyboard selection keeps focus aligned when navigating from a fret button', () => {
+    const { buttons, controller, key, getFocusedButton } = createHarness();
+    buttons[5].focus();
+
+    controller.handleKey(key('ArrowRight', buttons[5]));
+    assert.equal(buttons[6]['aria-pressed'], 'true');
+    assert.equal(getFocusedButton(), buttons[6]);
+
+    controller.handleKey(key('3', buttons[6]));
+    assert.equal(buttons[3]['aria-pressed'], 'true');
+    assert.equal(getFocusedButton(), buttons[3]);
   });
 
   test('leaves other keys, editable fields, native navigation and modified shortcuts alone', () => {

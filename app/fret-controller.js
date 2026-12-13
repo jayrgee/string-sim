@@ -13,23 +13,33 @@ function createFretController({ onSelect }) {
     onSelect(number);
   }
 
+  function selectFromKeyboard(number, focusedButton) {
+    select(number);
+    if (focusedButton) {
+      buttons.forEach(button => {
+        if (Number(button.dataset.fret) === number) button.focus();
+      });
+    }
+  }
+
   function handleKey(event) {
     const target = event.target;
     const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
       (target.tagName === 'INPUT' && target.type !== 'range' && target.type !== 'radio');
     if (editing || event.ctrlKey || event.metaKey || event.altKey) return false;
+    const focusedButton = Array.from(buttons).find(button => button === target);
 
     if (!event.shiftKey && target.tagName !== 'INPUT' &&
         ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? maxFret :
-        current + (event.key === 'ArrowRight' ? 1 : -1);
-      select(Math.max(0, Math.min(maxFret, next)));
+        Number(focusedButton?.dataset.fret ?? current) + (event.key === 'ArrowRight' ? 1 : -1);
+      selectFromKeyboard(Math.max(0, Math.min(maxFret, next)), focusedButton);
       return true;
     }
     if (!event.repeat && /^[0-9]$/.test(event.key)) {
       event.preventDefault();
-      select(Number(event.key));
+      selectFromKeyboard(Number(event.key), focusedButton);
       return true;
     }
     return false;
