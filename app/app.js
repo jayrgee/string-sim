@@ -8,6 +8,7 @@
   const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const tuningKeys = { e: 'E1', a: 'A1', d: 'D2', g: 'G2' };
   const fretButtons = document.querySelectorAll('.fret-button');
+  const maxFret = Number(fretButtons[fretButtons.length - 1].dataset.fret);
   const sustain = document.querySelector('#sustain');
   const volume = document.querySelector('#volume');
   const signal = document.querySelector('.signal');
@@ -68,6 +69,7 @@
       option.setAttribute('aria-pressed', String(selected));
     });
     updatePitch();
+    pluck();
   }
 
   document.querySelector('#pluck-button').addEventListener('click', pluck);
@@ -76,6 +78,14 @@
     const target = event.target;
     const editing = target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName) ||
       (target.tagName === 'INPUT' && target.type !== 'range' && target.type !== 'radio');
+    if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey &&
+        target.tagName !== 'INPUT' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const nextFret = event.key === 'Home' ? 0 : event.key === 'End' ? maxFret :
+        fretNumber + (event.key === 'ArrowRight' ? 1 : -1);
+      selectFret(Math.max(0, Math.min(maxFret, nextFret)));
+      return;
+    }
     if (!editing && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const key = event.key.toLowerCase();
       if (key === 'p' || key === 'm') {
