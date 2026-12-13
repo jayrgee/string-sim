@@ -33,7 +33,7 @@
     }
   });
   const stringView = createStringView({ onFretSelect: frets.select, onPluck: pluck });
-  const audio = createBassAudio({
+  const audio = createStringAudio({
     getSettings: () => ({
       frequency,
       position: stringView.getPluckPosition(),

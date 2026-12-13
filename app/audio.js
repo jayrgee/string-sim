@@ -1,4 +1,4 @@
-function createBassAudio({ getSettings, onPlayingChange }) {
+function createStringAudio({ getSettings, onPlayingChange }) {
   let audioContext;
   let masterGain;
   let dampingGeneration = 0;
@@ -45,7 +45,9 @@ function createBassAudio({ getSettings, onPlayingChange }) {
     source.buffer = buffer;
     const filter = audioContext.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 260 + 540 * sustainAmount;
+    // Keep higher notes clear, with a 260 Hz floor for bass and more brightness as sustain increases.
+    filter.frequency.value = Math.max(260, 2 * frequency) + 540 * sustainAmount;
+    // A Q near 0.7 gives a smooth roll-off without a pronounced resonant peak.
     filter.Q.value = 0.7;
     const voiceGain = audioContext.createGain();
     source.connect(filter);

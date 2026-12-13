@@ -63,7 +63,7 @@ function createHarness() {
       onFretSelect = callbacks.onFretSelect;
       return { setFret: number => selected.push(number), getPluckPosition: () => 0.5 };
     },
-    createBassAudio: ({ getSettings }) => ({
+    createStringAudio: ({ getSettings }) => ({
       pluck() { plucks.push(getSettings().frequency); return Promise.resolve(null); }
     })
   });

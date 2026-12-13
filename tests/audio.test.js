@@ -72,11 +72,11 @@ function createHarness({ suspended = false, supported = true } = {}) {
     seed = (1664525 * seed + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const createBassAudio = runInNewContext(`${source}\ncreateBassAudio`, {
+  const createStringAudio = runInNewContext(`${source}\ncreateStringAudio`, {
     window: supported ? { AudioContext } : {},
     Math: math
   });
-  const audio = createBassAudio({
+  const audio = createStringAudio({
     getSettings: () => settings,
     onPlayingChange: playing => changes.push(playing)
   });
@@ -108,6 +108,29 @@ describe('Audio', () => {
     }
     const correlated = Math.max(...[-2, -1, 0, 1, 2].map(offset => correlation(period + offset)));
     assert.ok(correlated > Math.abs(correlation(Math.round(period / 4))) * 5, 'buffer should repeat at the selected pitch');
+  });
+
+  test('low-pass cutoff follows higher notes while sustain still increases brightness', async () => {
+    const { audio, settings, contexts } = createHarness();
+    await audio.pluck();
+    const filters = contexts[0].filters;
+    assert.equal(filters[0].frequency.value, 287, 'low bass notes retain their existing cutoff');
+
+    settings.frequency = 329.6276;
+    settings.sustain = 0;
+    await audio.pluck();
+    const guitarCutoff = filters[1].frequency.value;
+    assert.ok(guitarCutoff >= settings.frequency * 2);
+
+    settings.frequency = 1046.5;
+    await audio.pluck();
+    const highCutoff = filters[2].frequency.value;
+    assert.ok(highCutoff >= settings.frequency * 2);
+    assert.ok(highCutoff > guitarCutoff);
+
+    settings.sustain = 100;
+    await audio.pluck();
+    assert.ok(filters[3].frequency.value > highCutoff);
   });
 
   test('mute fades all active voices, and subsequent plucks can play', async () => {
