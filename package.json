@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "serve": "npx serve app",
+    "start": "npx serve app",
     "smoketest": "python -m unittest discover -s tests -p browser_smoke.py",
     "test": "node --test",
     "typecheck": "tsc --project tsconfig.json"
