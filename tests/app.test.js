@@ -59,7 +59,7 @@ function createHarness() {
   const selected = [];
   const plucks = [];
   const audioState = { vibration: null, error: null, settings: [], volumes: [], mutes: 0 };
-  const viewState = { animations: [], mutes: 0 };
+  const viewState = { animations: [], mutes: 0, position: 0.8 };
   const errors = [];
   let onFretSelect;
   runInNewContext(`${fretSource}\n${source}`, {
@@ -69,7 +69,8 @@ function createHarness() {
       onFretSelect = callbacks.onFretSelect;
       return {
         setFret: number => selected.push(number),
-        getPluckPosition: () => 0.5,
+        getPluckPosition: () => viewState.position,
+        setPluckPosition: position => { viewState.position = position; },
         animatePluck: vibration => viewState.animations.push(vibration),
         mute: () => viewState.mutes++
       };
@@ -138,6 +139,26 @@ describe('App controls', () => {
     await app.elements['#pluck-button'].click();
     assert.equal(app.audioState.settings[0].sustain, 75);
     assert.equal(app.audioState.settings[0].volume, 35);
+    assert.equal(app.audioState.settings[0].instrument, 'bass');
+    app.instruments[1].click();
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.audioState.settings[1].instrument, 'guitar');
+  });
+
+  test('bass and guitar both default to a pluck position 20% from the bridge', async () => {
+    const app = createHarness();
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
+
+    app.instruments[1].click();
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
+    app.press('h');
+    app.press('5');
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
+    app.instruments[0].click();
+    await app.elements['#pluck-button'].click();
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
   });
 
   test('playback errors are shown and a successful retry clears the error', async () => {

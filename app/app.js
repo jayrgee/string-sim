@@ -35,6 +35,7 @@
   const stringView = createStringView({ onFretSelect: frets.select, onPluck: pluck });
   const audio = createStringAudio({
     getSettings: () => ({
+      instrument,
       frequency,
       position: stringView.getPluckPosition(),
       sustain: Number(sustain.value),
@@ -106,6 +107,7 @@
   document.querySelectorAll('input[name="instrument"]').forEach(radio => {
     radio.addEventListener('change', () => {
       instrument = radio.value;
+      stringView.setPluckPosition(0.8);
       document.querySelector('#bass-tunings').hidden = instrument !== 'bass';
       document.querySelector('#guitar-tunings').hidden = instrument !== 'guitar';
       document.querySelector(`input[name="tuning"][value="${tuningKeys[instrument].e}"]`).click();

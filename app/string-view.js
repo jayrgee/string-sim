@@ -4,12 +4,13 @@ function createStringView({ onFretSelect, onPluck }) {
   const stringPath = document.querySelector('#string-path');
   const stringGlow = document.querySelector('#string-glow');
   const marker = document.querySelector('#pluck-marker');
+  const pluckPositionValue = document.querySelector('#pluck-position-value');
   const mutedString = document.querySelector('#muted-string');
   const restLine = document.querySelector('#rest-line');
   const fretMarker = document.querySelector('#fret-marker');
   const fretTicks = document.querySelector('#fret-ticks');
   let fretNumber = 0;
-  let pluckPosition = 0.5;
+  let pluckPosition = 0.8;
   let dragPosition = null;
   let vibration = null;
   let animationId = 0;
@@ -34,6 +35,13 @@ function createStringView({ onFretSelect, onPluck }) {
     return 935 - 870 * 2 ** (-fretNumber / 12);
   }
 
+  function updatePluckPositionValue() {
+    pluckPositionValue.textContent = `${Math.round((1 - pluckPosition) * 100)}%`;
+  }
+
+  marker.setAttribute('cx', stringStart() + pluckPosition * (935 - stringStart()));
+  updatePluckPositionValue();
+
   function setFret(number) {
     fretNumber = number;
     const start = stringStart();
@@ -42,6 +50,12 @@ function createStringView({ onFretSelect, onPluck }) {
     fretMarker.setAttribute('x1', start);
     fretMarker.setAttribute('x2', start);
     fretMarker.setAttribute('visibility', number === 0 ? 'hidden' : 'visible');
+    startAnimation();
+  }
+
+  function setPluckPosition(position) {
+    pluckPosition = Math.max(0.03, Math.min(0.97, position));
+    updatePluckPositionValue();
     startAnimation();
   }
 
@@ -95,6 +109,7 @@ function createStringView({ onFretSelect, onPluck }) {
     const rect = svg.getBoundingClientRect();
     const start = stringStart();
     pluckPosition = Math.max(0.03, Math.min(0.97, ((event.clientX - rect.left) / rect.width * 1000 - start) / (935 - start)));
+    updatePluckPositionValue();
     dragPosition = Math.max(-65, Math.min(65, (event.clientY - rect.top) / rect.height * 260 - 130));
     startAnimation();
   }
@@ -128,5 +143,5 @@ function createStringView({ onFretSelect, onPluck }) {
     startAnimation();
   });
 
-  return { setFret, animatePluck, mute, getPluckPosition: () => pluckPosition };
+  return { setFret, setPluckPosition, animatePluck, mute, getPluckPosition: () => pluckPosition };
 }

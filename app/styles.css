@@ -50,6 +50,8 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .damp-button { background: transparent; color: #e9ebdf; border: 1px solid #53644f; padding: 11px 17px; font-weight: 600; cursor: pointer; }
 .damp-button:hover { border-color: #d1ed9a; }
 .key-hint { color: #a7b3a2; font-size: 12px; }
+.pluck-position { color: #a7b3a2; font-size: 12px; }
+.pluck-position output { color: #d2e8b8; }
 kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 .signal { flex: 0 0 10px; height: 10px; border-radius: 50%; background: #455141; }
 .signal.playing { background: #d1ed9a; }

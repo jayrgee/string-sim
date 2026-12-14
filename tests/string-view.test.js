@@ -31,7 +31,7 @@ class Element {
 }
 
 function createHarness() {
-  const ids = ['string-stage', 'string-svg', 'string-path', 'string-glow', 'pluck-marker',
+  const ids = ['string-stage', 'string-svg', 'string-path', 'string-glow', 'pluck-marker', 'pluck-position-value',
     'muted-string', 'rest-line', 'fret-marker', 'fret-ticks'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   const callbacks = { frets: [], plucks: 0 };
@@ -72,6 +72,25 @@ function pointer({ x = 700, y = 130, tick = null, button = 0 } = {}) {
 }
 
 describe('String view', () => {
+  test('a preset pluck position moves the marker and dragging can override it', () => {
+    const { view, elements, render } = createHarness();
+    assert.equal(view.getPluckPosition(), 0.8);
+    assert.equal(elements['pluck-marker'].getAttribute('cx'), '761');
+    assert.equal(elements['pluck-position-value'].textContent, '20%');
+    view.setPluckPosition(0.8);
+    render(0);
+    assert.equal(view.getPluckPosition(), 0.8);
+    assert.equal(elements['pluck-marker'].getAttribute('cx'), '761');
+
+    view.setFret(12);
+    render(1);
+    assert.equal(elements['pluck-marker'].getAttribute('cx'), '848');
+    elements['string-svg'].dispatch('pointerdown', pointer({ x: 717.5 }));
+    elements['string-svg'].dispatch('pointerup', pointer({ x: 717.5 }));
+    assert.equal(view.getPluckPosition(), 0.5);
+    assert.equal(elements['pluck-position-value'].textContent, '50%');
+  });
+
   test('fret selection shortens the visible string and restores its open position', () => {
     const { view, elements, render } = createHarness();
     view.setFret(12);
