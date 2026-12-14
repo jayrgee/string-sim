@@ -16,8 +16,9 @@ function createHarness() {
     addEventListener(name, callback) { this[name] = callback; }
   }));
   const elements = Object.fromEntries([
-    '#sustain', '#volume', '.signal', '#audio-status', '#string-name', '#frequency',
+    '#sustain', '#volume', '#hover-sensitivity', '.signal', '#audio-status', '#string-name', '#frequency',
     '#pluck-button', '#damp-button', '#sustain-value', '#volume-value',
+    '#hover-sensitivity-value',
     '#bass-tunings', '#guitar-tunings'
   ].map(id => [id, {
     value: '5',
@@ -59,7 +60,8 @@ function createHarness() {
   const selected = [];
   const plucks = [];
   const audioState = { vibration: null, error: null, settings: [], volumes: [], mutes: 0 };
-  const viewState = { animations: [], mutes: 0, position: 0.8 };
+  const viewState = { animations: [], mutes: 0, position: 0.8, hoverSensitivity: null };
+  elements['#hover-sensitivity'].value = '50';
   const errors = [];
   let onFretSelect;
   runInNewContext(`${fretSource}\n${source}`, {
@@ -71,6 +73,7 @@ function createHarness() {
         setFret: number => selected.push(number),
         getPluckPosition: () => viewState.position,
         setPluckPosition: position => { viewState.position = position; },
+        setHoverSensitivity: value => { viewState.hoverSensitivity = value; },
         animatePluck: vibration => viewState.animations.push(vibration),
         mute: () => viewState.mutes++
       };
@@ -131,9 +134,13 @@ describe('App controls', () => {
     app.elements['#sustain'].input();
     app.elements['#volume'].value = '35';
     app.elements['#volume'].input();
+    app.elements['#hover-sensitivity'].value = '80';
+    app.elements['#hover-sensitivity'].input();
 
     assert.equal(app.elements['#sustain-value'].textContent, '75%');
     assert.equal(app.elements['#volume-value'].textContent, '35%');
+    assert.equal(app.elements['#hover-sensitivity-value'].textContent, '80%');
+    assert.equal(app.viewState.hoverSensitivity, 80);
     assert.deepEqual(app.audioState.volumes, [35]);
     assert.equal(app.plucks.length, 0);
     await app.elements['#pluck-button'].click();

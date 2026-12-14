@@ -31,13 +31,15 @@ class Element {
 }
 
 function createHarness() {
-  const ids = ['string-stage', 'string-svg', 'string-path', 'string-glow', 'pluck-marker', 'pluck-position-value',
+  const ids = ['string-stage', 'string-svg', 'string-path', 'string-glow', 'string-hover-target', 'pluck-marker', 'pluck-position-value',
     'muted-string', 'rest-line', 'fret-marker', 'fret-ticks'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   const callbacks = { frets: [], plucks: 0 };
   let now = 0;
   let frame;
   let nextFrame = 0;
+  const timers = new Map();
+  let nextTimer = 0;
   const document = {
     querySelector: selector => elements[selector.slice(1)],
     createElementNS: () => new Element()
@@ -45,7 +47,9 @@ function createHarness() {
   const createStringView = runInNewContext(`${source}\ncreateStringView`, {
     document,
     performance: { now: () => now },
-    requestAnimationFrame: callback => { frame = callback; return ++nextFrame; }
+    requestAnimationFrame: callback => { frame = callback; return ++nextFrame; },
+    setTimeout: callback => { const id = ++nextTimer; timers.set(id, callback); return id; },
+    clearTimeout: id => timers.delete(id)
   });
   const view = createStringView({
     onFretSelect: fret => callbacks.frets.push(fret),
@@ -53,6 +57,11 @@ function createHarness() {
   });
   return {
     view, elements, callbacks,
+    runTimers() {
+      const callbacks = [...timers.values()];
+      timers.clear();
+      callbacks.forEach(callback => callback());
+    },
     render(time) {
       now = time;
       const callback = frame;
@@ -63,9 +72,9 @@ function createHarness() {
   };
 }
 
-function pointer({ x = 700, y = 130, tick = null, button = 0 } = {}) {
+function pointer({ x = 700, y = 130, tick = null, button = 0, buttons = 0, pointerType = 'mouse' } = {}) {
   return {
-    button, pointerId: 1, clientX: x, clientY: y,
+    button, buttons, pointerId: 1, pointerType, clientX: x, clientY: y,
     preventDefault() {},
     target: { closest: () => tick }
   };
@@ -89,6 +98,48 @@ describe('String view', () => {
     elements['string-svg'].dispatch('pointerup', pointer({ x: 717.5 }));
     assert.equal(view.getPluckPosition(), 0.5);
     assert.equal(elements['pluck-position-value'].textContent, '50%');
+  });
+
+  test('hovering over the string plucks at the hovered position after a short dwell', () => {
+    const { view, elements, callbacks, runTimers } = createHarness();
+    elements['string-hover-target'].dispatch('pointerenter', pointer({ x: 500 }));
+    assert.equal(callbacks.plucks, 0);
+    runTimers();
+    assert.equal(callbacks.plucks, 1);
+    assert.equal(view.getPluckPosition(), 0.5);
+    assert.equal(elements['pluck-position-value'].textContent, '50%');
+
+    elements['string-hover-target'].dispatch('pointerenter', pointer({ x: 600, buttons: 1 }));
+    runTimers();
+    assert.equal(callbacks.plucks, 1, 'a pressed pointer should use click/drag handling instead');
+  });
+
+  test('hover sensitivity controls the width of the pluck hit area', () => {
+    const { view, elements } = createHarness();
+    const target = elements['string-hover-target'];
+    assert.equal(target.getAttribute('transform'), 'translate(0 130) scale(1 0.5) translate(0 -130)');
+    assert.equal(target.getAttribute('stroke-width'), '8');
+    view.setHoverSensitivity(0);
+    assert.equal(target.getAttribute('stroke-width'), '2');
+    view.setHoverSensitivity(100);
+    assert.equal(target.getAttribute('stroke-width'), '26');
+  });
+
+  test('hover pluck is cancelled when a click starts', () => {
+    const { elements, callbacks, runTimers } = createHarness();
+    elements['string-hover-target'].dispatch('pointerenter', pointer({ x: 500 }));
+    elements['string-svg'].dispatch('pointerdown', pointer({ x: 500 }));
+    elements['string-svg'].dispatch('pointerup', pointer({ x: 500 }));
+    runTimers();
+    assert.equal(callbacks.plucks, 1);
+  });
+
+  test('leaving the string before the hover delay cancels the pluck', () => {
+    const { elements, callbacks, runTimers } = createHarness();
+    elements['string-hover-target'].dispatch('pointerenter', pointer({ x: 500 }));
+    elements['string-hover-target'].dispatch('pointerleave', pointer({ x: 500 }));
+    runTimers();
+    assert.equal(callbacks.plucks, 0);
   });
 
   test('fret selection shortens the visible string and restores its open position', () => {

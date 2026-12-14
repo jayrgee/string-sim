@@ -73,7 +73,7 @@
               <button type="button" class="fret-button" data-fret="20" aria-label="Fret 20" aria-pressed="false">20</button>
             </div>
           </div>
-          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="String. Click or drag along the string to pluck it." preserveAspectRatio="none">
+          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="Hover over, click, or drag along the string to pluck it." preserveAspectRatio="none">
             <defs>
               <linearGradient id="string-gradient" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#7c8175"/><stop offset=".18" stop-color="#f2edcc"/><stop offset=".52" stop-color="#e0e5c4"/><stop offset=".86" stop-color="#f2edcc"/><stop offset="1" stop-color="#777c70"/></linearGradient>
               <filter id="glow" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="3"/></filter>
@@ -83,6 +83,7 @@
             <line id="rest-line" x1="65" y1="130" x2="935" y2="130" class="rest-line"/>
             <path id="string-glow" d="M 65 130 L 935 130" class="string-glow"/>
             <path id="string-path" d="M 65 130 L 935 130" class="string-path"/>
+            <path id="string-hover-target" d="M 65 130 L 935 130" class="string-hover-target" stroke-width="8"/>
             <g class="anchor"><circle cx="65" cy="130" r="13"/><circle cx="65" cy="130" r="4"/></g>
             <g class="anchor"><circle cx="935" cy="130" r="13"/><circle cx="935" cy="130" r="4"/></g>
             <line id="fret-marker" x1="65" y1="105" x2="65" y2="155" class="fret-marker" visibility="hidden"/>
@@ -113,6 +114,11 @@
           <div class="control-card">
             <div class="control-title"><label for="volume">Volume</label></div>
             <div class="range-wrap"><div class="range-value"><span>QUIET</span><output id="volume-value" for="volume">60%</output><span>LOUD</span></div><input id="volume" type="range" min="0" max="100" value="60" aria-label="Volume"></div>
+          </div>
+          <div class="control-card">
+            <div class="control-title"><label for="hover-sensitivity">Hover sensitivity</label></div>
+            <div class="range-wrap"><div class="range-value"><span>NARROW</span><output id="hover-sensitivity-value" for="hover-sensitivity">50%</output><span>WIDE</span></div><input id="hover-sensitivity" type="range" min="0" max="100" value="50" aria-label="Hover sensitivity"></div>
+            <p class="control-hint">Higher sensitivity widens the hover target.</p>
           </div>
         </div>
       </section>

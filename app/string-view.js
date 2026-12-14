@@ -3,6 +3,7 @@ function createStringView({ onFretSelect, onPluck }) {
   const svg = document.querySelector('#string-svg');
   const stringPath = document.querySelector('#string-path');
   const stringGlow = document.querySelector('#string-glow');
+  const hoverTarget = document.querySelector('#string-hover-target');
   const marker = document.querySelector('#pluck-marker');
   const pluckPositionValue = document.querySelector('#pluck-position-value');
   const mutedString = document.querySelector('#muted-string');
@@ -14,6 +15,10 @@ function createStringView({ onFretSelect, onPluck }) {
   let dragPosition = null;
   let vibration = null;
   let animationId = 0;
+  let pendingHoverPluck = null;
+
+  // Compress only the vertical hit area around the string; horizontal sensitivity stays unchanged.
+  hoverTarget.setAttribute('transform', 'translate(0 130) scale(1 0.5) translate(0 -130)');
 
   for (let number = 1; number <= 20; number++) {
     const position = 935 - 870 * 2 ** (-number / 12);
@@ -83,6 +88,7 @@ function createStringView({ onFretSelect, onPluck }) {
     const path = points.join(' ');
     stringPath.setAttribute('d', path);
     stringGlow.setAttribute('d', path);
+    hoverTarget.setAttribute('d', path);
     marker.setAttribute('cx', start + pluckPosition * (935 - start));
     marker.setAttribute('cy', dragPosition === null ? 130 : 130 + dragPosition);
     if (vibration || dragPosition !== null) animationId = requestAnimationFrame(drawString);
@@ -114,8 +120,34 @@ function createStringView({ onFretSelect, onPluck }) {
     startAnimation();
   }
 
+  function cancelHoverPluck() {
+    if (pendingHoverPluck !== null) {
+      clearTimeout(pendingHoverPluck);
+      pendingHoverPluck = null;
+    }
+  }
+
+  function setHoverSensitivity(sensitivity) {
+    const normalized = Math.max(0, Math.min(100, sensitivity)) / 100;
+    hoverTarget.setAttribute('stroke-width', 2 + 24 * normalized ** 2);
+  }
+
+  function pluckOnHover(event) {
+    if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+    updatePointer(event);
+    dragPosition = null;
+    cancelHoverPluck();
+    pendingHoverPluck = setTimeout(() => {
+      pendingHoverPluck = null;
+      onPluck();
+    }, 100);
+  }
+
+  setHoverSensitivity(50);
+
   svg.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
+    cancelHoverPluck();
     event.preventDefault();
     const tick = event.target.closest('[data-fret]');
     if (tick) {
@@ -127,6 +159,8 @@ function createStringView({ onFretSelect, onPluck }) {
     vibration = null;
     updatePointer(event);
   });
+  hoverTarget.addEventListener('pointerenter', pluckOnHover);
+  hoverTarget.addEventListener('pointerleave', cancelHoverPluck);
   svg.addEventListener('pointermove', event => {
     if (svg.hasPointerCapture(event.pointerId)) updatePointer(event);
   });
@@ -143,5 +177,8 @@ function createStringView({ onFretSelect, onPluck }) {
     startAnimation();
   });
 
-  return { setFret, setPluckPosition, animatePluck, mute, getPluckPosition: () => pluckPosition };
+  return {
+    setFret, setPluckPosition, setHoverSensitivity, animatePluck, mute,
+    getPluckPosition: () => pluckPosition
+  };
 }

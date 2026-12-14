@@ -39,9 +39,10 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .fret-hit { stroke: transparent; stroke-width: 20; cursor: pointer; }
 .string-path { fill: none; stroke: url(#string-gradient); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .string-glow { fill: none; stroke: #d9ecb5; stroke-width: 8; opacity: .22; filter: url(#glow); vector-effect: non-scaling-stroke; }
+.string-hover-target { fill: none; stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
 .anchor circle:first-child { fill: #151b15; stroke: #53664d; stroke-width: 1.5; }
 .anchor circle:last-child { fill: #b8d29b; }
-.pluck-marker { fill: #d7f0ab; stroke: #1a2418; stroke-width: 3; opacity: 0; }
+.pluck-marker { fill: #d7f0ab; stroke: #1a2418; stroke-width: 3; opacity: 0; pointer-events: none; }
 .string-stage:hover .pluck-marker, .string-stage.dragging .pluck-marker { opacity: 1; }
 .instrument-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; }
 .play-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -58,7 +59,7 @@ kbd { border: 1px solid #455141; padding: 3px 6px; font: inherit; }
 
 .controls-section { margin-top: 32px; }
 .controls-section h2 { margin-bottom: 16px; }
-.controls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .control-card { border: 1px solid #343a32; padding: 20px; }
 .control-title { font-size: 14px; font-weight: 600; }
 .range-wrap { margin-top: 22px; }

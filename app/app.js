@@ -18,6 +18,7 @@
   };
   const sustain = document.querySelector('#sustain');
   const volume = document.querySelector('#volume');
+  const hoverSensitivity = document.querySelector('#hover-sensitivity');
   const signal = document.querySelector('.signal');
   const status = document.querySelector('#audio-status');
   let instrument = 'bass';
@@ -33,6 +34,7 @@
     }
   });
   const stringView = createStringView({ onFretSelect: frets.select, onPluck: pluck });
+  stringView.setHoverSensitivity(Number(hoverSensitivity.value));
   const audio = createStringAudio({
     getSettings: () => ({
       instrument,
@@ -125,5 +127,9 @@
   volume.addEventListener('input', () => {
     document.querySelector('#volume-value').textContent = `${volume.value}%`;
     audio.setVolume(Number(volume.value));
+  });
+  hoverSensitivity.addEventListener('input', () => {
+    document.querySelector('#hover-sensitivity-value').textContent = `${hoverSensitivity.value}%`;
+    stringView.setHoverSensitivity(Number(hoverSensitivity.value));
   });
 })();
