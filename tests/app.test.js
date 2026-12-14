@@ -46,8 +46,8 @@ function createHarness() {
   const tunings = radioGroup(['E1', 'A1', 'D2', 'G2', 'E2', 'A2', 'D3', 'G3', 'B3', 'E4']);
   const document = {
     querySelector(selector) {
-      const match = /^input\[name="tuning"\]\[value="([^"]+)"\]$/.exec(selector);
-      return match ? tunings.find(radio => radio.value === match[1]) : elements[selector];
+      const tuningMatch = /^input\[name="tuning"\]\[value="([^"]+)"\]$/.exec(selector);
+      return tuningMatch ? tunings.find(radio => radio.value === tuningMatch[1]) : elements[selector];
     },
     querySelectorAll(selector) {
       if (selector === '.fret-button') return frets;
@@ -61,18 +61,31 @@ function createHarness() {
   const plucks = [];
   const audioState = { vibration: null, error: null, settings: [], volumes: [], mutes: 0 };
   const viewState = { animations: [], mutes: 0, position: 0.8, hoverSensitivity: null };
+  const userActivation = { hasBeenActive: true };
+  viewState.strings = [];
+  viewState.selectedTuning = null;
   elements['#hover-sensitivity'].value = '50';
   const errors = [];
   let onFretSelect;
+  let onStringSelect;
+  let onPluck;
   runInNewContext(`${fretSource}\n${source}`, {
     document,
+    navigator: { userActivation },
     console: { error: (...args) => errors.push(args) },
     createStringView: callbacks => {
       onFretSelect = callbacks.onFretSelect;
+      onStringSelect = callbacks.onStringSelect;
+      onPluck = callbacks.onPluck;
       return {
         setFret: number => selected.push(number),
         getPluckPosition: () => viewState.position,
         setPluckPosition: position => { viewState.position = position; },
+        setStrings: (strings, tuning) => {
+          viewState.strings = strings;
+          viewState.selectedTuning = tuning;
+        },
+        setSelectedString: tuning => { viewState.selectedTuning = tuning; },
         setHoverSensitivity: value => { viewState.hoverSensitivity = value; },
         animatePluck: vibration => viewState.animations.push(vibration),
         mute: () => viewState.mutes++
@@ -93,7 +106,10 @@ function createHarness() {
   });
   return {
     selected, frets, elements, plucks, instruments, tunings, audioState, viewState, errors,
+    userActivation,
     selectTick: number => onFretSelect(number),
+    selectString: tuning => onStringSelect(tuning),
+    pluckFromView: () => onPluck(),
     press(key, target = { tagName: 'BODY' }, options = {}) {
       const event = {
         key, code: key, target, repeat: false,
@@ -126,6 +142,25 @@ describe('App controls', () => {
     assert.equal(app.elements['.signal'].classList.playing, false);
     assert.equal(app.elements['.signal']['aria-label'], 'Not playing');
     assert.equal(app.elements['#audio-status'].textContent, 'String muted.');
+  });
+
+  test('hover explains Chrome audio activation and works after a user gesture', async () => {
+    const app = createHarness();
+    app.userActivation.hasBeenActive = false;
+    await app.pluckFromView();
+    assert.equal(app.audioState.settings.length, 0);
+    assert.equal(app.elements['#audio-status'].className, 'audio-hint');
+    assert.equal(
+      app.elements['#audio-status'].textContent,
+      'Click or press a key once to enable audio; hover will pluck after.'
+    );
+
+    app.userActivation.hasBeenActive = true;
+    app.audioState.vibration = { frequency: 41.2034, position: 0.5, decay: 1 };
+    await app.pluckFromView();
+    assert.equal(app.audioState.settings.length, 1);
+    assert.deepEqual(app.viewState.animations, [app.audioState.vibration]);
+    assert.equal(app.elements['#audio-status'].className, 'sr-only');
   });
 
   test('slider input updates the display and audio settings', async () => {
@@ -219,9 +254,10 @@ describe('Fret keyboard shortcuts', () => {
   describe('Instrument and tuning selection', () => {
     test('guitar shortcuts select all six strings and bass shortcuts are restored on switching back', () => {
       const app = createHarness();
+      assert.deepEqual(Array.from(app.viewState.strings, string => string.tuning), ['E1', 'A1', 'D2', 'G2']);
       app.instruments[1].click();
-      assert.equal(app.elements['#bass-tunings'].hidden, true);
-      assert.equal(app.elements['#guitar-tunings'].hidden, false);
+      assert.deepEqual(Array.from(app.viewState.strings, string => string.tuning), ['E2', 'A2', 'D3', 'G3', 'B3', 'E4']);
+      assert.equal(app.viewState.selectedTuning, 'E2');
       assert.equal(app.elements['#string-name'].textContent, 'E2');
       assert.equal(app.elements['#frequency'].textContent, '82.41');
 
@@ -236,8 +272,6 @@ describe('Fret keyboard shortcuts', () => {
       }
 
       app.instruments[0].click();
-      assert.equal(app.elements['#bass-tunings'].hidden, false);
-      assert.equal(app.elements['#guitar-tunings'].hidden, true);
       assert.equal(app.elements['#string-name'].textContent, 'E1');
       app.press('g');
       assert.equal(app.elements['#string-name'].textContent, 'G2');
@@ -255,6 +289,23 @@ describe('Fret keyboard shortcuts', () => {
       app.press('5');
       assert.equal(app.elements['#string-name'].textContent, 'A4');
       assert.ok(Math.abs(app.plucks.at(-1) - 440) < 0.01);
+    });
+
+    test('selecting a string selects its instrument profile', async () => {
+      const app = createHarness();
+      app.selectString('B3');
+      assert.equal(app.instruments.find(radio => radio.checked).value, 'guitar');
+      assert.equal(app.viewState.selectedTuning, 'B3');
+      assert.equal(app.elements['#string-name'].textContent, 'B3');
+      await app.elements['#pluck-button'].click();
+      assert.equal(app.audioState.settings.at(-1).instrument, 'guitar');
+
+      app.selectString('D2');
+      assert.equal(app.instruments.find(radio => radio.checked).value, 'bass');
+      assert.equal(app.viewState.selectedTuning, 'D2');
+      assert.equal(app.elements['#string-name'].textContent, 'D2');
+      await app.elements['#pluck-button'].click();
+      assert.equal(app.audioState.settings.at(-1).instrument, 'bass');
     });
   });
 

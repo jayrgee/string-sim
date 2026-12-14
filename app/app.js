@@ -16,6 +16,10 @@
     bass: { e: 'E1', a: 'A1', d: 'D2', g: 'G2' },
     guitar: { e: 'E2', a: 'A2', d: 'D3', g: 'G3', b: 'B3', h: 'E4' }
   };
+  const tuningInstruments = Object.fromEntries(
+    Object.entries(tuningKeys).flatMap(([name, keys]) => Object.values(keys).map(value => [value, name]))
+  );
+  const stringsForInstrument = name => Object.values(tuningKeys[name]).map(tuning => ({ tuning, label: tuning }));
   const sustain = document.querySelector('#sustain');
   const volume = document.querySelector('#volume');
   const hoverSensitivity = document.querySelector('#hover-sensitivity');
@@ -33,7 +37,15 @@
       pluck();
     }
   });
-  const stringView = createStringView({ onFretSelect: frets.select, onPluck: pluck });
+  const stringView = createStringView({
+    onFretSelect: frets.select,
+    onStringSelect: value => {
+      const radio = document.querySelector(`input[name="tuning"][value="${value}"]`);
+      if (!radio.checked) radio.click();
+    },
+    onPluck: pluck
+  });
+  stringView.setStrings(stringsForInstrument(instrument), tuning);
   stringView.setHoverSensitivity(Number(hoverSensitivity.value));
   const audio = createStringAudio({
     getSettings: () => ({
@@ -58,7 +70,25 @@
     stringView.setFret(fretNumber);
   }
 
+  function setInstrument(nextInstrument, selectLowE) {
+    instrument = nextInstrument;
+    document.querySelectorAll('input[name="instrument"]').forEach(radio => {
+      radio.checked = radio.value === instrument;
+    });
+    stringView.setPluckPosition(0.8);
+    stringView.setStrings(stringsForInstrument(instrument), selectLowE ? tuningKeys[instrument].e : tuning);
+    if (selectLowE) {
+      document.querySelector(`input[name="tuning"][value="${tuningKeys[instrument].e}"]`).click();
+    }
+  }
+
   async function pluck() {
+    if (globalThis.navigator?.userActivation?.hasBeenActive === false) {
+      status.className = 'audio-hint';
+      status.textContent = 'Click or press a key once to enable audio; hover will pluck after.';
+      return;
+    }
+
     try {
       const vibration = await audio.pluck();
       if (!vibration) return;
@@ -108,16 +138,14 @@
   });
   document.querySelectorAll('input[name="instrument"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      instrument = radio.value;
-      stringView.setPluckPosition(0.8);
-      document.querySelector('#bass-tunings').hidden = instrument !== 'bass';
-      document.querySelector('#guitar-tunings').hidden = instrument !== 'guitar';
-      document.querySelector(`input[name="tuning"][value="${tuningKeys[instrument].e}"]`).click();
+      setInstrument(radio.value, true);
     });
   });
   document.querySelectorAll('input[name="tuning"]').forEach(radio => {
     radio.addEventListener('change', () => {
       tuning = radio.value;
+      if (tuningInstruments[tuning] !== instrument) setInstrument(tuningInstruments[tuning], false);
+      else stringView.setSelectedString(tuning);
       updatePitch();
     });
   });
