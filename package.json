@@ -1,0 +1,30 @@
+{
+  "name": "stringsim",
+  "version": "1.0.0",
+  "description": "Open `app/index.html` in a browser to play the string. No installation or server is required.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "serve": "npx serve app",
+    "smoketest": "python -m unittest discover -s tests -p browser_smoke.py",
+    "test": "node --test",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jayrgee/string-sim.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/jayrgee/string-sim/issues"
+  },
+  "homepage": "https://github.com/jayrgee/string-sim#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

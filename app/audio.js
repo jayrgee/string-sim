@@ -1,3 +1,5 @@
+// @ts-check
+
 /**
  * @typedef {Object} StringAudioSettings
  * @property {'bass'|'guitar'} [instrument='bass'] Voice profile to synthesize.
@@ -29,7 +31,9 @@
  * }}
  */
 function createStringAudio({ getSettings, onPlayingChange }) {
+  /** @type {AudioContext | undefined} */
   let audioContext;
+  /** @type {GainNode | undefined} */
   let masterGain;
   // Invalidates plucks that are still waiting for AudioContext.resume() when mute is pressed.
   let dampingGeneration = 0;
@@ -44,9 +48,9 @@ function createStringAudio({ getSettings, onPlayingChange }) {
   async function pluck() {
     const generation = dampingGeneration;
     if (!audioContext) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) throw new Error('Web Audio is not supported in this browser.');
-      audioContext = new AudioContext();
+      const AudioContextConstructor = window.AudioContext || /** @type {{ webkitAudioContext?: typeof AudioContext }} */ (window).webkitAudioContext;
+      if (!AudioContextConstructor) throw new Error('Web Audio is not supported in this browser.');
+      audioContext = new AudioContextConstructor();
       masterGain = audioContext.createGain();
       masterGain.gain.value = getSettings().volume / 100 * 0.5;
       masterGain.connect(audioContext.destination);
@@ -80,6 +84,7 @@ function createStringAudio({ getSettings, onPlayingChange }) {
     filter.Q.value = 0.7;
     const voiceGain = audioContext.createGain();
     source.connect(filter);
+    /** @type {BiquadFilterNode[]} */
     const bodyFilters = [];
     if (guitar) {
       let output = filter;
@@ -98,7 +103,7 @@ function createStringAudio({ getSettings, onPlayingChange }) {
     } else {
       filter.connect(voiceGain);
     }
-    voiceGain.connect(masterGain);
+    voiceGain.connect(/** @type {GainNode} */ (masterGain));
     const voice = { source, gain: voiceGain };
     source.onended = () => {
       activeVoices.delete(voice);
@@ -169,9 +174,12 @@ function createStringAudio({ getSettings, onPlayingChange }) {
     onPlayingChange(false);
   }
 
-  /** Smoothly updates master volume; it takes effect immediately on existing voices. */
+  /**
+   * Smoothly updates master volume; it takes effect immediately on existing voices.
+   * @param {number} volume
+  */
   function setVolume(volume) {
-    if (masterGain) masterGain.gain.setTargetAtTime(volume / 100 * 0.5, audioContext.currentTime, 0.01);
+    if (masterGain && audioContext) masterGain.gain.setTargetAtTime(volume / 100 * 0.5, audioContext.currentTime, 0.01);
   }
 
   return { pluck, mute, setVolume };

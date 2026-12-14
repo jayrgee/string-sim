@@ -23,27 +23,35 @@
         </div>
       </fieldset>
       <fieldset class="tuning">
-        <legend>Tuning</legend>
-        <div class="tuning-options" id="bass-tunings">
-          <label><input type="radio" name="tuning" value="E1" checked> E <small>41.20 Hz</small></label>
-          <label><input type="radio" name="tuning" value="A1"> A <small>55.00 Hz</small></label>
-          <label><input type="radio" name="tuning" value="D2"> D <small>73.42 Hz</small></label>
-          <label><input type="radio" name="tuning" value="G2"> G <small>98.00 Hz</small></label>
-        </div>
-        <div class="tuning-options" id="guitar-tunings" hidden>
-          <label><input type="radio" name="tuning" value="E2"> Low E <small>82.41 Hz</small></label>
-          <label><input type="radio" name="tuning" value="A2"> A <small>110.00 Hz</small></label>
-          <label><input type="radio" name="tuning" value="D3"> D <small>146.83 Hz</small></label>
-          <label><input type="radio" name="tuning" value="G3"> G <small>196.00 Hz</small></label>
-          <label><input type="radio" name="tuning" value="B3"> B <small>246.94 Hz</small></label>
-          <label><input type="radio" name="tuning" value="E4"> High E <small>329.63 Hz</small></label>
-          <small>Keyboard: E / A / D / G / B / H (high E)</small>
+        <legend>Strings</legend>
+        <div class="string-groups">
+          <div class="string-group" id="bass-tunings">
+            <h2 class="string-group-title">Bass</h2>
+            <div class="tuning-options">
+              <label><input type="radio" name="tuning" value="E1" checked> E <small>41.20 Hz</small></label>
+              <label><input type="radio" name="tuning" value="A1"> A <small>55.00 Hz</small></label>
+              <label><input type="radio" name="tuning" value="D2"> D <small>73.42 Hz</small></label>
+              <label><input type="radio" name="tuning" value="G2"> G <small>98.00 Hz</small></label>
+            </div>
+          </div>
+          <div class="string-group" id="guitar-tunings">
+            <h2 class="string-group-title">Guitar</h2>
+            <div class="tuning-options">
+              <label><input type="radio" name="tuning" value="E2"> Low E <small>82.41 Hz</small></label>
+              <label><input type="radio" name="tuning" value="A2"> A <small>110.00 Hz</small></label>
+              <label><input type="radio" name="tuning" value="D3"> D <small>146.83 Hz</small></label>
+              <label><input type="radio" name="tuning" value="G3"> G <small>196.00 Hz</small></label>
+              <label><input type="radio" name="tuning" value="B3"> B <small>246.94 Hz</small></label>
+              <label><input type="radio" name="tuning" value="E4"> High E <small>329.63 Hz</small></label>
+              <small>Keyboard: E / A / D / G / B / H (high E)</small>
+            </div>
+          </div>
         </div>
       </fieldset>
       <section class="instrument" aria-labelledby="instrument-heading">
         <div class="instrument-top">
           <h2 id="instrument-heading"><span id="string-name">E1</span> <span class="instrument-meta">/ <span id="frequency">41.20</span> Hz</span></h2>
-          <span class="stage-instruction">Select a fret to pluck · 0–9 / ← → / Home / End</span>
+          <span class="stage-instruction">Hover to pluck · click a string to select and pluck · 0–9 / ← → / Home / End</span>
         </div>
 
         <div class="string-stage" id="string-stage">
@@ -73,18 +81,20 @@
               <button type="button" class="fret-button" data-fret="20" aria-label="Fret 20" aria-pressed="false">20</button>
             </div>
           </div>
-          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="String. Click or drag along the string to pluck it." preserveAspectRatio="none">
+          <svg id="string-svg" viewBox="0 0 1000 260" role="img" aria-label="Instrument strings. Hover to pluck, or click a string to select and pluck it." preserveAspectRatio="none">
             <defs>
               <linearGradient id="string-gradient" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#7c8175"/><stop offset=".18" stop-color="#f2edcc"/><stop offset=".52" stop-color="#e0e5c4"/><stop offset=".86" stop-color="#f2edcc"/><stop offset="1" stop-color="#777c70"/></linearGradient>
               <filter id="glow" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="3"/></filter>
             </defs>
             <g id="fret-ticks" aria-hidden="true"></g>
+            <g id="other-strings" aria-hidden="true"></g>
             <line id="muted-string" x1="65" y1="130" x2="65" y2="130" class="muted-string"/>
             <line id="rest-line" x1="65" y1="130" x2="935" y2="130" class="rest-line"/>
             <path id="string-glow" d="M 65 130 L 935 130" class="string-glow"/>
             <path id="string-path" d="M 65 130 L 935 130" class="string-path"/>
-            <g class="anchor"><circle cx="65" cy="130" r="13"/><circle cx="65" cy="130" r="4"/></g>
-            <g class="anchor"><circle cx="935" cy="130" r="13"/><circle cx="935" cy="130" r="4"/></g>
+            <path id="string-hover-target" d="M 65 130 L 935 130" class="string-hover-target" stroke-width="8"/>
+            <g id="left-anchor" class="anchor"><circle cx="65" cy="130" r="13"/><circle cx="65" cy="130" r="4"/></g>
+            <g id="right-anchor" class="anchor"><circle cx="935" cy="130" r="13"/><circle cx="935" cy="130" r="4"/></g>
             <line id="fret-marker" x1="65" y1="105" x2="65" y2="155" class="fret-marker" visibility="hidden"/>
             <circle id="pluck-marker" cx="761" cy="130" r="5" class="pluck-marker"/>
           </svg>
@@ -113,6 +123,11 @@
           <div class="control-card">
             <div class="control-title"><label for="volume">Volume</label></div>
             <div class="range-wrap"><div class="range-value"><span>QUIET</span><output id="volume-value" for="volume">60%</output><span>LOUD</span></div><input id="volume" type="range" min="0" max="100" value="60" aria-label="Volume"></div>
+          </div>
+          <div class="control-card">
+            <div class="control-title"><label for="hover-sensitivity">Hover sensitivity</label></div>
+            <div class="range-wrap"><div class="range-value"><span>NARROW</span><output id="hover-sensitivity-value" for="hover-sensitivity">50%</output><span>WIDE</span></div><input id="hover-sensitivity" type="range" min="0" max="100" value="50" aria-label="Hover sensitivity"></div>
+            <p class="control-hint">Higher sensitivity widens the hover target.</p>
           </div>
         </div>
       </section>

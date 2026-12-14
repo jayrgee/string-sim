@@ -1,30 +1,42 @@
-function createStringView({ onFretSelect, onPluck }) {
+function createStringView({ onFretSelect, onStringSelect, onPluck }) {
   const stage = document.querySelector('#string-stage');
   const svg = document.querySelector('#string-svg');
   const stringPath = document.querySelector('#string-path');
   const stringGlow = document.querySelector('#string-glow');
+  const hoverTarget = document.querySelector('#string-hover-target');
+  const otherStrings = document.querySelector('#other-strings');
   const marker = document.querySelector('#pluck-marker');
   const pluckPositionValue = document.querySelector('#pluck-position-value');
   const mutedString = document.querySelector('#muted-string');
   const restLine = document.querySelector('#rest-line');
   const fretMarker = document.querySelector('#fret-marker');
   const fretTicks = document.querySelector('#fret-ticks');
+  const leftAnchor = document.querySelector('#left-anchor');
+  const rightAnchor = document.querySelector('#right-anchor');
   let fretNumber = 0;
   let pluckPosition = 0.8;
   let dragPosition = null;
   let vibration = null;
   let animationId = 0;
+  let pendingHoverPluck = null;
+  let strings = [];
+  let selectedTuning = null;
+  let otherHoverTargets = [];
+  let hoverSensitivity = 50;
+
+  // Compress only the vertical hit area around the string; horizontal sensitivity stays unchanged.
+  hoverTarget.setAttribute('transform', 'translate(0 130) scale(1 0.5) translate(0 -130)');
 
   for (let number = 1; number <= 20; number++) {
     const position = 935 - 870 * 2 ** (-number / 12);
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     group.dataset.fret = number;
-    for (const [className, top] of [['fret-tick', 95], ['fret-hit', 70]]) {
+    for (const [className, top] of [['fret-tick', 112], ['fret-hit', 102]]) {
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       line.setAttribute('x1', position);
       line.setAttribute('x2', position);
       line.setAttribute('y1', top);
-      line.setAttribute('y2', 115);
+      line.setAttribute('y2', 122);
       line.setAttribute('class', className);
       group.appendChild(line);
     }
@@ -33,6 +45,103 @@ function createStringView({ onFretSelect, onPluck }) {
 
   function stringStart() {
     return 935 - 870 * 2 ** (-fretNumber / 12);
+  }
+
+  function stringY(index) {
+    return strings.length <= 1 ? 130 : 35 + index * 190 / (strings.length - 1);
+  }
+
+  function selectedStringY() {
+    const index = strings.findIndex(string => string.tuning === selectedTuning);
+    return stringY(Math.max(0, index));
+  }
+
+  function rowSpacing() {
+    return strings.length <= 1 ? 190 : 190 / (strings.length - 1);
+  }
+
+  function hoverStrokeWidth() {
+    return 2 + 24 * (hoverSensitivity / 100) ** 2;
+  }
+
+  function updateFretTickPositions(y) {
+    for (const group of fretTicks.children) {
+      const [tick, hit] = group.children;
+      tick.setAttribute('y1', y - 18);
+      tick.setAttribute('y2', y - 8);
+      hit.setAttribute('y1', y - 28);
+      hit.setAttribute('y2', y + 5);
+    }
+  }
+
+  function updateActiveRowLayout() {
+    const y = selectedStringY();
+    const start = stringStart();
+    const anchorOffset = y - 130;
+    mutedString.setAttribute('y1', y);
+    mutedString.setAttribute('y2', y);
+    restLine.setAttribute('x1', start);
+    restLine.setAttribute('x2', 935);
+    restLine.setAttribute('y1', y);
+    restLine.setAttribute('y2', y);
+    fretMarker.setAttribute('x1', start);
+    fretMarker.setAttribute('x2', start);
+    fretMarker.setAttribute('y1', y - 25);
+    fretMarker.setAttribute('y2', y + 25);
+    marker.setAttribute('cy', dragPosition === null ? y : y + dragPosition);
+    stringPath.setAttribute('data-tuning', selectedTuning ?? '');
+    hoverTarget.setAttribute('data-tuning', selectedTuning ?? '');
+    hoverTarget.setAttribute('transform', `translate(0 ${y}) scale(1 0.5) translate(0 -${y})`);
+    leftAnchor.setAttribute('transform', `translate(0 ${anchorOffset})`);
+    rightAnchor.setAttribute('transform', `translate(0 ${anchorOffset})`);
+    updateFretTickPositions(y);
+  }
+
+  function setStrings(nextStrings, tuning) {
+    strings = nextStrings;
+    selectedTuning = tuning;
+    otherStrings.replaceChildren();
+    otherHoverTargets = [];
+
+    strings.forEach((string, index) => {
+      const y = stringY(index);
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      group.setAttribute('data-tuning', string.tuning);
+      group.dataset.tuning = string.tuning;
+
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', 50);
+      label.setAttribute('y', y + 4);
+      label.setAttribute('class', string.tuning === selectedTuning ? 'string-label selected' : 'string-label');
+      label.textContent = string.label ?? string.tuning;
+      group.appendChild(label);
+
+      if (string.tuning !== selectedTuning) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M 65 ${y} L 935 ${y}`);
+        path.setAttribute('class', 'other-string');
+        group.appendChild(path);
+
+        const target = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        target.setAttribute('d', `M 65 ${y} L 935 ${y}`);
+        target.setAttribute('class', 'string-hover-target');
+        target.setAttribute('stroke-width', hoverStrokeWidth());
+        target.setAttribute('transform', `translate(0 ${y}) scale(1 0.5) translate(0 -${y})`);
+        target.addEventListener('pointerenter', pluckOnHover);
+        target.addEventListener('pointerleave', cancelHoverPluck);
+        group.appendChild(target);
+        otherHoverTargets.push(target);
+      }
+
+      otherStrings.appendChild(group);
+    });
+
+    updateActiveRowLayout();
+    startAnimation();
+  }
+
+  function setSelectedString(tuning) {
+    setStrings(strings, tuning);
   }
 
   function updatePluckPositionValue() {
@@ -46,10 +155,8 @@ function createStringView({ onFretSelect, onPluck }) {
     fretNumber = number;
     const start = stringStart();
     mutedString.setAttribute('x2', start);
-    restLine.setAttribute('x1', start);
-    fretMarker.setAttribute('x1', start);
-    fretMarker.setAttribute('x2', start);
     fretMarker.setAttribute('visibility', number === 0 ? 'hidden' : 'visible');
+    updateActiveRowLayout();
     startAnimation();
   }
 
@@ -75,16 +182,17 @@ function createStringView({ onFretSelect, onPluck }) {
           const coefficient = Math.sin(Math.PI * harmonic * vibration.position) / (harmonic * harmonic);
           displacement += coefficient * Math.sin(Math.PI * harmonic * x) * Math.cos(2 * Math.PI * harmonic * vibration.frequency * elapsed) * Math.exp(-elapsed * harmonic * 0.6);
         }
-        displacement *= 50 * envelope;
+        displacement *= Math.min(50, rowSpacing() * 0.4) * envelope;
         if (envelope < 0.005) vibration = null;
       }
-      points.push(`${i === 0 ? 'M' : 'L'} ${(start + x * (935 - start)).toFixed(1)} ${(130 + displacement).toFixed(2)}`);
+      points.push(`${i === 0 ? 'M' : 'L'} ${(start + x * (935 - start)).toFixed(1)} ${(selectedStringY() + displacement).toFixed(2)}`);
     }
     const path = points.join(' ');
     stringPath.setAttribute('d', path);
     stringGlow.setAttribute('d', path);
+    hoverTarget.setAttribute('d', path);
     marker.setAttribute('cx', start + pluckPosition * (935 - start));
-    marker.setAttribute('cy', dragPosition === null ? 130 : 130 + dragPosition);
+    marker.setAttribute('cy', dragPosition === null ? selectedStringY() : selectedStringY() + dragPosition);
     if (vibration || dragPosition !== null) animationId = requestAnimationFrame(drawString);
     else animationId = 0;
   }
@@ -108,15 +216,51 @@ function createStringView({ onFretSelect, onPluck }) {
   function updatePointer(event) {
     const rect = svg.getBoundingClientRect();
     const start = stringStart();
+    const y = selectedStringY();
     pluckPosition = Math.max(0.03, Math.min(0.97, ((event.clientX - rect.left) / rect.width * 1000 - start) / (935 - start)));
     updatePluckPositionValue();
-    dragPosition = Math.max(-65, Math.min(65, (event.clientY - rect.top) / rect.height * 260 - 130));
+    const maxDisplacement = Math.min(65, rowSpacing() * 0.4);
+    dragPosition = Math.max(-maxDisplacement, Math.min(maxDisplacement, (event.clientY - rect.top) / rect.height * 260 - y));
     startAnimation();
   }
 
+  function cancelHoverPluck() {
+    if (pendingHoverPluck !== null) {
+      clearTimeout(pendingHoverPluck);
+      pendingHoverPluck = null;
+    }
+  }
+
+  function setHoverSensitivity(sensitivity) {
+    hoverSensitivity = Math.max(0, Math.min(100, sensitivity));
+    hoverTarget.setAttribute('stroke-width', hoverStrokeWidth());
+    for (const target of otherHoverTargets) target.setAttribute('stroke-width', hoverStrokeWidth());
+  }
+
+  function selectStringFromEvent(event) {
+    const string = event.target.closest('[data-tuning]');
+    if (string) onStringSelect(string.dataset.tuning);
+  }
+
+  function pluckOnHover(event) {
+    if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+    selectStringFromEvent(event);
+    updatePointer(event);
+    dragPosition = null;
+    cancelHoverPluck();
+    pendingHoverPluck = setTimeout(() => {
+      pendingHoverPluck = null;
+      onPluck();
+    }, 100);
+  }
+
+  setHoverSensitivity(50);
+
   svg.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
+    cancelHoverPluck();
     event.preventDefault();
+    selectStringFromEvent(event);
     const tick = event.target.closest('[data-fret]');
     if (tick) {
       onFretSelect(Number(tick.dataset.fret));
@@ -127,6 +271,8 @@ function createStringView({ onFretSelect, onPluck }) {
     vibration = null;
     updatePointer(event);
   });
+  hoverTarget.addEventListener('pointerenter', pluckOnHover);
+  hoverTarget.addEventListener('pointerleave', cancelHoverPluck);
   svg.addEventListener('pointermove', event => {
     if (svg.hasPointerCapture(event.pointerId)) updatePointer(event);
   });
@@ -143,5 +289,8 @@ function createStringView({ onFretSelect, onPluck }) {
     startAnimation();
   });
 
-  return { setFret, setPluckPosition, animatePluck, mute, getPluckPosition: () => pluckPosition };
+  return {
+    setFret, setStrings, setSelectedString, setPluckPosition, setHoverSensitivity, animatePluck, mute,
+    getPluckPosition: () => pluckPosition
+  };
 }
