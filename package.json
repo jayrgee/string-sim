@@ -7,10 +7,13 @@
     "test": "tests"
   },
   "scripts": {
+    "prestart": "npm run build",
     "start": "npx serve app",
+    "build": "tsc --project tsconfig.json",
+    "pretest": "npm run build",
     "smoketest": "python -m unittest discover -s tests -p browser_smoke.py",
     "test": "node --test",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "repository": {
     "type": "git",
