@@ -6,6 +6,33 @@ type AppKeyboardTarget = EventTarget & {
   checked?: boolean;
   isContentEditable?: boolean;
 };
+type AudioStatus =
+  | { kind: 'idle' }
+  | { kind: 'hint' }
+  | { kind: 'playing'; pitchName: string }
+  | { kind: 'muted' }
+  | { kind: 'error'; message: string };
+interface AppState {
+  instrument: AppInstrument;
+  tuning: AppTuning;
+  fret: number;
+  pluckPosition: number;
+  sustain: number;
+  volume: number;
+  hoverSensitivity: number;
+  isPlaying: boolean;
+  audioStatus: AudioStatus;
+}
+type AppAction =
+  | { type: 'instrument'; instrument: AppInstrument }
+  | { type: 'tuning'; tuning: AppTuning }
+  | { type: 'fret'; fret: number }
+  | { type: 'pluckPosition'; position: number }
+  | { type: 'sustain'; value: number }
+  | { type: 'volume'; value: number }
+  | { type: 'hoverSensitivity'; value: number }
+  | { type: 'playing'; playing: boolean }
+  | { type: 'audioStatus'; status: AudioStatus };
 
 (() => {
   const notes: Record<AppTuning, { frequency: number; midi: number }> = {
@@ -47,15 +74,50 @@ type AppKeyboardTarget = EventTarget & {
   const hoverSensitivity = getElement<HTMLInputElement>('#hover-sensitivity');
   const signal = getElement<HTMLElement>('.signal');
   const status = getElement<HTMLElement>('#audio-status');
-  let instrument: AppInstrument = 'bass';
-  let tuning: AppTuning = 'E1';
-  let fretNumber = 0;
-  let frequency = notes.E1.frequency;
+  let state: AppState = {
+    instrument: 'bass',
+    tuning: 'E1',
+    fret: 0,
+    pluckPosition: 0.8,
+    sustain: Number(sustain.value),
+    volume: Number(volume.value),
+    hoverSensitivity: Number(hoverSensitivity.value),
+    isPlaying: false,
+    audioStatus: { kind: 'idle' }
+  };
+
+  function reduce(previous: AppState, action: AppAction): AppState {
+    switch (action.type) {
+      case 'instrument':
+        return { ...previous, instrument: action.instrument, tuning: tuningKeys[action.instrument].e, pluckPosition: 0.8 };
+      case 'tuning': {
+        const instrument = tuningInstruments[action.tuning];
+        return {
+          ...previous, instrument, tuning: action.tuning,
+          pluckPosition: instrument === previous.instrument ? previous.pluckPosition : 0.8
+        };
+      }
+      case 'fret': return { ...previous, fret: action.fret };
+      case 'pluckPosition': return { ...previous, pluckPosition: action.position };
+      case 'sustain': return { ...previous, sustain: action.value };
+      case 'volume': return { ...previous, volume: action.value };
+      case 'hoverSensitivity': return { ...previous, hoverSensitivity: action.value };
+      case 'playing': return { ...previous, isPlaying: action.playing };
+      case 'audioStatus': return { ...previous, audioStatus: action.status };
+    }
+  }
+
+  function pitch(current: AppState): { name: string; frequency: number } {
+    const midi = notes[current.tuning].midi + current.fret;
+    return {
+      name: `${pitchNames[midi % 12]}${Math.floor(midi / 12) - 1}`,
+      frequency: notes[current.tuning].frequency * 2 ** (current.fret / 12)
+    };
+  }
 
   const frets = createFretController({
     onSelect: number => {
-      fretNumber = number;
-      updatePitch();
+      dispatch({ type: 'fret', fret: number });
       pluck();
     }
   });
@@ -65,49 +127,83 @@ type AppKeyboardTarget = EventTarget & {
       const radio = getElement<HTMLInputElement>(`input[name="tuning"][value="${value}"]`);
       if (!radio.checked) radio.click();
     },
+    onPluckPositionChange: position => dispatch({ type: 'pluckPosition', position }),
     onPluck: pluck
   });
-  stringView.setStrings(stringsForInstrument(instrument), tuning);
-  stringView.setHoverSensitivity(Number(hoverSensitivity.value));
+  stringView.setStrings(stringsForInstrument(state.instrument), state.tuning);
+  stringView.setHoverSensitivity(state.hoverSensitivity);
   const audio = createStringAudio({
     getSettings: () => ({
-      instrument,
-      frequency,
-      position: stringView.getPluckPosition(),
-      sustain: Number(sustain.value),
-      volume: Number(volume.value)
+      instrument: state.instrument,
+      frequency: pitch(state).frequency,
+      position: state.pluckPosition,
+      sustain: state.sustain,
+      volume: state.volume
     }),
-    onPlayingChange: playing => {
-      signal.classList.toggle('playing', playing);
-      signal.setAttribute('aria-label', playing ? 'Playing' : 'Not playing');
-    }
+    onPlayingChange: playing => dispatch({ type: 'playing', playing })
   });
 
-  function updatePitch() {
-    const midi = notes[tuning].midi + fretNumber;
-    const pitchName = `${pitchNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
-    frequency = notes[tuning].frequency * 2 ** (fretNumber / 12);
-    getElement<HTMLElement>('#string-name').textContent = pitchName;
-    getElement<HTMLElement>('#frequency').textContent = frequency.toFixed(2);
-    stringView.setFret(fretNumber);
+  function dispatch(action: AppAction): void {
+    const previous = state;
+    state = reduce(previous, action);
+    render(previous, state, action);
+    applyAudioEffects(state, action);
   }
 
-  function setInstrument(nextInstrument: AppInstrument, selectLowE: boolean): void {
-    instrument = nextInstrument;
-    document.querySelectorAll<HTMLInputElement>('input[name="instrument"]').forEach(radio => {
-      radio.checked = radio.value === instrument;
-    });
-    stringView.setPluckPosition(0.8);
-    stringView.setStrings(stringsForInstrument(instrument), selectLowE ? tuningKeys[instrument].e : tuning);
-    if (selectLowE) {
-      getElement<HTMLInputElement>(`input[name="tuning"][value="${tuningKeys[instrument].e}"]`).click();
+  function render(previous: AppState, current: AppState, action: AppAction): void {
+    if (action.type === 'instrument' || action.type === 'tuning') {
+      document.querySelectorAll<HTMLInputElement>('input[name="instrument"]').forEach(radio => {
+        radio.checked = radio.value === current.instrument;
+      });
+      document.querySelectorAll<HTMLInputElement>('input[name="tuning"]').forEach(radio => {
+        radio.checked = radio.value === current.tuning;
+      });
+      if (action.type === 'instrument' || current.instrument !== previous.instrument) {
+        stringView.setPluckPosition(current.pluckPosition);
+        stringView.setStrings(stringsForInstrument(current.instrument), current.tuning);
+      } else {
+        stringView.setSelectedString(current.tuning);
+      }
     }
+    if (action.type === 'instrument' || action.type === 'tuning' || action.type === 'fret') {
+      const currentPitch = pitch(current);
+      getElement<HTMLElement>('#string-name').textContent = currentPitch.name;
+      getElement<HTMLElement>('#frequency').textContent = currentPitch.frequency.toFixed(2);
+      stringView.setFret(current.fret);
+    }
+    if (action.type === 'sustain') getElement<HTMLElement>('#sustain-value').textContent = `${current.sustain}%`;
+    if (action.type === 'volume') {
+      getElement<HTMLElement>('#volume-value').textContent = `${current.volume}%`;
+    }
+    if (action.type === 'hoverSensitivity') {
+      getElement<HTMLElement>('#hover-sensitivity-value').textContent = `${current.hoverSensitivity}%`;
+      stringView.setHoverSensitivity(current.hoverSensitivity);
+    }
+    if (action.type === 'playing') {
+      signal.classList.toggle('playing', current.isPlaying);
+      signal.setAttribute('aria-label', current.isPlaying ? 'Playing' : 'Not playing');
+    }
+    if (action.type === 'audioStatus') {
+      const audioStatus = current.audioStatus;
+      status.className = audioStatus.kind === 'hint' ? 'audio-hint' :
+        audioStatus.kind === 'error' ? 'audio-error' : 'sr-only';
+      switch (audioStatus.kind) {
+        case 'idle': status.textContent = ''; break;
+        case 'hint': status.textContent = 'Click or press a key once to enable audio; hover will pluck after.'; break;
+        case 'playing': status.textContent = `Playing ${audioStatus.pitchName}.`; break;
+        case 'muted': status.textContent = 'String muted.'; break;
+        case 'error': status.textContent = `Unable to play audio: ${audioStatus.message}`; break;
+      }
+    }
+  }
+
+  function applyAudioEffects(current: AppState, action: AppAction): void {
+    if (action.type === 'volume') audio.setVolume(current.volume);
   }
 
   async function pluck(): Promise<void> {
     if (globalThis.navigator?.userActivation?.hasBeenActive === false) {
-      status.className = 'audio-hint';
-      status.textContent = 'Click or press a key once to enable audio; hover will pluck after.';
+      dispatch({ type: 'audioStatus', status: { kind: 'hint' } });
       return;
     }
 
@@ -115,13 +211,11 @@ type AppKeyboardTarget = EventTarget & {
       const vibration = await audio.pluck();
       if (!vibration) return;
       stringView.animatePluck(vibration);
-      status.className = 'sr-only';
-      status.textContent = `Playing ${getElement<HTMLElement>('#string-name').textContent}.`;
+      dispatch({ type: 'audioStatus', status: { kind: 'playing', pitchName: pitch(state).name } });
     } catch (error) {
       const message = typeof error === 'object' && error !== null && 'message' in error &&
         typeof error.message === 'string' ? error.message : String(error);
-      status.className = 'audio-error';
-      status.textContent = `Unable to play audio: ${message}`;
+      dispatch({ type: 'audioStatus', status: { kind: 'error', message } });
       console.error('Unable to play audio:', error);
     }
   }
@@ -129,8 +223,7 @@ type AppKeyboardTarget = EventTarget & {
   function mute(): void {
     audio.mute();
     stringView.mute();
-    status.className = 'sr-only';
-    status.textContent = 'String muted.';
+    dispatch({ type: 'audioStatus', status: { kind: 'muted' } });
   }
 
   getElement<HTMLButtonElement>('#pluck-button').addEventListener('click', pluck);
@@ -149,7 +242,7 @@ type AppKeyboardTarget = EventTarget & {
         else mute();
         return;
       }
-      const selectedTuning = tuningKeys[instrument][key];
+      const selectedTuning = tuningKeys[state.instrument][key];
       if (selectedTuning) {
         event.preventDefault();
         getElement<HTMLInputElement>(`input[name="tuning"][value="${selectedTuning}"]`).click();
@@ -164,27 +257,22 @@ type AppKeyboardTarget = EventTarget & {
   });
   document.querySelectorAll<HTMLInputElement>('input[name="instrument"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      if (isInstrument(radio.value)) setInstrument(radio.value, true);
+      if (isInstrument(radio.value)) dispatch({ type: 'instrument', instrument: radio.value });
     });
   });
   document.querySelectorAll<HTMLInputElement>('input[name="tuning"]').forEach(radio => {
     radio.addEventListener('change', () => {
       if (!isTuning(radio.value)) return;
-      tuning = radio.value;
-      if (tuningInstruments[tuning] !== instrument) setInstrument(tuningInstruments[tuning], false);
-      else stringView.setSelectedString(tuning);
-      updatePitch();
+      dispatch({ type: 'tuning', tuning: radio.value });
     });
   });
   sustain.addEventListener('input', () => {
-    getElement<HTMLElement>('#sustain-value').textContent = `${sustain.value}%`;
+    dispatch({ type: 'sustain', value: Number(sustain.value) });
   });
   volume.addEventListener('input', () => {
-    getElement<HTMLElement>('#volume-value').textContent = `${volume.value}%`;
-    audio.setVolume(Number(volume.value));
+    dispatch({ type: 'volume', value: Number(volume.value) });
   });
   hoverSensitivity.addEventListener('input', () => {
-    getElement<HTMLElement>('#hover-sensitivity-value').textContent = `${hoverSensitivity.value}%`;
-    stringView.setHoverSensitivity(Number(hoverSensitivity.value));
+    dispatch({ type: 'hoverSensitivity', value: Number(hoverSensitivity.value) });
   });
 })();

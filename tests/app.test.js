@@ -68,6 +68,7 @@ function createHarness() {
   let onFretSelect;
   let onStringSelect;
   let onPluck;
+  let onPluckPositionChange;
   runInNewContext(`${fretSource}\n${source}`, {
     document,
     navigator: { userActivation },
@@ -76,6 +77,7 @@ function createHarness() {
       onFretSelect = callbacks.onFretSelect;
       onStringSelect = callbacks.onStringSelect;
       onPluck = callbacks.onPluck;
+      onPluckPositionChange = callbacks.onPluckPositionChange;
       return {
         setFret: number => selected.push(number),
         getPluckPosition: () => viewState.position,
@@ -109,6 +111,10 @@ function createHarness() {
     selectTick: number => onFretSelect(number),
     selectString: tuning => onStringSelect(tuning),
     pluckFromView: () => onPluck(),
+    movePluckPosition(position) {
+      viewState.position = position;
+      onPluckPositionChange(position);
+    },
     press(key, target = { tagName: 'BODY' }, options = {}) {
       const event = {
         key, code: key, target, repeat: false,
@@ -200,6 +206,22 @@ describe('App controls', () => {
     app.instruments[0].click();
     await app.elements['#pluck-button'].click();
     assert.equal(app.audioState.settings.at(-1).position, 0.8);
+  });
+
+  test('pointer position stays in state until switching instruments', async () => {
+    const app = createHarness();
+    app.movePluckPosition(0.35);
+    app.press('a');
+    app.press('5');
+    assert.equal(app.audioState.settings.at(-1).position, 0.35);
+    assert.equal(app.audioState.settings.at(-1).frequency, 55 * 2 ** (5 / 12));
+
+    app.selectString('B3');
+    assert.equal(app.viewState.position, 0.8);
+    assert.equal(app.elements['#string-name'].textContent, 'E4');
+    await app.pluckFromView();
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
+    assert.equal(app.audioState.settings.at(-1).instrument, 'guitar');
   });
 
   test('playback errors are shown and a successful retry clears the error', async () => {

@@ -35,7 +35,7 @@ function createHarness() {
   const ids = ['string-stage', 'string-svg', 'string-path', 'string-glow', 'string-hover-target', 'pluck-marker', 'pluck-position-value',
     'muted-string', 'rest-line', 'fret-marker', 'fret-ticks', 'other-strings', 'left-anchor', 'right-anchor'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-  const callbacks = { frets: [], strings: [], plucks: 0 };
+  const callbacks = { frets: [], strings: [], positions: [], plucks: 0 };
   let now = 0;
   let frame;
   let nextFrame = 0;
@@ -59,6 +59,7 @@ function createHarness() {
       callbacks.strings.push(tuning);
       view.setSelectedString(tuning);
     },
+    onPluckPositionChange: position => callbacks.positions.push(position),
     onPluck: () => callbacks.plucks++
   });
   view.setStrings([{ tuning: 'E1', label: 'E1' }], 'E1');
@@ -95,7 +96,7 @@ function pointer({ x = 700, y = 130, tick = null, tuning = null, button = 0, but
 
 describe('String view', () => {
   test('a preset pluck position moves the marker and dragging can override it', () => {
-    const { view, elements, render } = createHarness();
+    const { view, elements, callbacks, render } = createHarness();
     assert.equal(view.getPluckPosition(), 0.8);
     assert.equal(elements['pluck-marker'].getAttribute('cx'), '761');
     assert.equal(elements['pluck-position-value'].textContent, '20%');
@@ -111,6 +112,7 @@ describe('String view', () => {
     elements['string-svg'].dispatch('pointerup', pointer({ x: 717.5 }));
     assert.equal(view.getPluckPosition(), 0.5);
     assert.equal(elements['pluck-position-value'].textContent, '50%');
+    assert.equal(callbacks.positions.at(-1), 0.5);
   });
 
   test('hovering over the string plucks at the hovered position after a short dwell', () => {

@@ -17,6 +17,7 @@ interface StringViewVibration extends StringViewPluck {
 interface StringViewOptions {
   onFretSelect: (number: number) => void;
   onStringSelect: (tuning: string) => void;
+  onPluckPositionChange: (position: number) => void;
   onPluck: () => void;
 }
 
@@ -31,7 +32,7 @@ interface StringViewApi {
   getPluckPosition: () => number;
 }
 
-function createStringView({ onFretSelect, onStringSelect, onPluck }: StringViewOptions): StringViewApi {
+function createStringView({ onFretSelect, onStringSelect, onPluckPositionChange, onPluck }: StringViewOptions): StringViewApi {
   function getElement<T extends Element>(selector: string): T {
     const element = document.querySelector<T>(selector);
     if (!element) throw new Error(`Missing required string view element: ${selector}`);
@@ -259,6 +260,7 @@ function createStringView({ onFretSelect, onStringSelect, onPluck }: StringViewO
     const start = stringStart();
     const y = selectedStringY();
     pluckPosition = Math.max(0.03, Math.min(0.97, ((event.clientX - rect.left) / rect.width * 1000 - start) / (935 - start)));
+    onPluckPositionChange(pluckPosition);
     updatePluckPositionValue();
     const maxDisplacement = Math.min(65, rowSpacing() * 0.4);
     dragPosition = Math.max(-maxDisplacement, Math.min(maxDisplacement, (event.clientY - rect.top) / rect.height * 260 - y));

@@ -1,5 +1,5 @@
 "use strict";
-function createStringView({ onFretSelect, onStringSelect, onPluck }) {
+function createStringView({ onFretSelect, onStringSelect, onPluckPositionChange, onPluck }) {
     function getElement(selector) {
         const element = document.querySelector(selector);
         if (!element)
@@ -207,6 +207,7 @@ function createStringView({ onFretSelect, onStringSelect, onPluck }) {
         const start = stringStart();
         const y = selectedStringY();
         pluckPosition = Math.max(0.03, Math.min(0.97, ((event.clientX - rect.left) / rect.width * 1000 - start) / (935 - start)));
+        onPluckPositionChange(pluckPosition);
         updatePluckPositionValue();
         const maxDisplacement = Math.min(65, rowSpacing() * 0.4);
         dragPosition = Math.max(-maxDisplacement, Math.min(maxDisplacement, (event.clientY - rect.top) / rect.height * 260 - y));
