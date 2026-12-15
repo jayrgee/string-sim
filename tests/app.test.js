@@ -272,6 +272,15 @@ describe('Fret keyboard shortcuts', () => {
     }
   });
 
+  test('selecting the same fret again plucks without rerendering it', () => {
+    const app = createHarness();
+    app.press('5');
+    app.press('5');
+    assert.equal(app.plucks.length, 2);
+    assert.deepEqual(app.selected, [5]);
+    assert.equal(app.frets[5]['aria-pressed'], 'true');
+  });
+
   describe('Instrument and tuning selection', () => {
     test('guitar shortcuts select all six strings and bass shortcuts are restored on switching back', () => {
       const app = createHarness();
@@ -333,7 +342,8 @@ describe('Fret keyboard shortcuts', () => {
   test('arrow keys move between frets, including repeats, and clamp at both ends', () => {
     const app = createHarness();
     assert.equal(app.press('ArrowLeft').prevented, true);
-    assert.equal(app.selected.at(-1), 0);
+    assert.equal(app.frets[0]['aria-pressed'], 'true');
+    assert.ok(Math.abs(app.plucks.at(-1) - 41.2034) < 0.0001);
     app.press('ArrowRight');
     app.press('ArrowRight', { tagName: 'BODY' }, { repeat: true });
     assert.equal(app.selected.at(-1), 2);

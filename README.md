@@ -51,7 +51,7 @@ fret selection, playback status, and mute. It does not check the audible sound.
 - **Sustain and mute:** One slider combines decay and brightness, from a damped thud to a longer, brighter sound; it defaults to 5% and applies to the next pluck. Volume is independent. Mute quickly fades ringing notes without affecting later plucks.
 - **Keyboard and accessibility:** Tuning, frets, pluck and mute have keyboard shortcuts. Native slider and radio navigation is preserved. A simple indicator shows playback state; controls use native buttons, radios and sliders with accessible labels.
 - **Separation of concerns:**
-  - `app.ts` coordinates the application with a small Flux-style state reducer, separate rendering and audio effects; pitch is derived from the selected tuning and fret,
+  - `app.ts` coordinates the application with a small Flux-style state reducer, state-based rendering and separate audio effects; pitch is derived from the selected tuning and fret,
   - `audio.ts` handles synthesis and playback,
   - `string-view.ts` manages SVG interaction and animation, and
   - `fret-controller.ts` handles fret selection and navigation; `npm run build` compiles all four modules to the browser-loaded JavaScript files.

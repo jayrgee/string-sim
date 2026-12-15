@@ -146,44 +146,67 @@ type AppAction =
   function dispatch(action: AppAction): void {
     const previous = state;
     state = reduce(previous, action);
-    render(previous, state, action);
+    render(previous, state);
     applyAudioEffects(state, action);
   }
 
-  function render(previous: AppState, current: AppState, action: AppAction): void {
-    if (action.type === 'instrument' || action.type === 'tuning') {
+  function render(previous: AppState, current: AppState): void {
+    renderInstrument(previous, current);
+    renderPitch(previous, current);
+    renderControls(previous, current);
+    renderStatus(previous, current);
+  }
+
+  function renderInstrument(previous: AppState, current: AppState): void {
+    const instrumentChanged = current.instrument !== previous.instrument;
+    const tuningChanged = current.tuning !== previous.tuning;
+    if (current.pluckPosition !== previous.pluckPosition &&
+        current.pluckPosition !== stringView.getPluckPosition()) {
+      stringView.setPluckPosition(current.pluckPosition);
+    }
+    if (instrumentChanged || tuningChanged) {
       document.querySelectorAll<HTMLInputElement>('input[name="instrument"]').forEach(radio => {
         radio.checked = radio.value === current.instrument;
       });
       document.querySelectorAll<HTMLInputElement>('input[name="tuning"]').forEach(radio => {
         radio.checked = radio.value === current.tuning;
       });
-      if (action.type === 'instrument' || current.instrument !== previous.instrument) {
-        stringView.setPluckPosition(current.pluckPosition);
+      if (instrumentChanged) {
         stringView.setStrings(stringsForInstrument(current.instrument), current.tuning);
       } else {
         stringView.setSelectedString(current.tuning);
       }
     }
-    if (action.type === 'instrument' || action.type === 'tuning' || action.type === 'fret') {
+  }
+
+  function renderPitch(previous: AppState, current: AppState): void {
+    if (current.tuning !== previous.tuning || current.fret !== previous.fret) {
       const currentPitch = pitch(current);
       getElement<HTMLElement>('#string-name').textContent = currentPitch.name;
       getElement<HTMLElement>('#frequency').textContent = currentPitch.frequency.toFixed(2);
+    }
+    if (current.fret !== previous.fret) {
       stringView.setFret(current.fret);
     }
-    if (action.type === 'sustain') getElement<HTMLElement>('#sustain-value').textContent = `${current.sustain}%`;
-    if (action.type === 'volume') {
+  }
+
+  function renderControls(previous: AppState, current: AppState): void {
+    if (current.sustain !== previous.sustain) getElement<HTMLElement>('#sustain-value').textContent = `${current.sustain}%`;
+    if (current.volume !== previous.volume) {
       getElement<HTMLElement>('#volume-value').textContent = `${current.volume}%`;
     }
-    if (action.type === 'hoverSensitivity') {
+    if (current.hoverSensitivity !== previous.hoverSensitivity) {
       getElement<HTMLElement>('#hover-sensitivity-value').textContent = `${current.hoverSensitivity}%`;
       stringView.setHoverSensitivity(current.hoverSensitivity);
     }
-    if (action.type === 'playing') {
+  }
+
+  function renderStatus(previous: AppState, current: AppState): void {
+    if (current.isPlaying !== previous.isPlaying) {
       signal.classList.toggle('playing', current.isPlaying);
       signal.setAttribute('aria-label', current.isPlaying ? 'Playing' : 'Not playing');
     }
-    if (action.type === 'audioStatus') {
+    if (current.audioStatus !== previous.audioStatus) {
       const audioStatus = current.audioStatus;
       status.className = audioStatus.kind === 'hint' ? 'audio-hint' :
         audioStatus.kind === 'error' ? 'audio-error' : 'sr-only';
