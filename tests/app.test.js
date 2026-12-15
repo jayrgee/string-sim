@@ -18,8 +18,7 @@ function createHarness() {
   const elements = Object.fromEntries([
     '#sustain', '#volume', '#hover-sensitivity', '.signal', '#audio-status', '#string-name', '#frequency',
     '#pluck-button', '#damp-button', '#sustain-value', '#volume-value',
-    '#hover-sensitivity-value',
-    '#bass-tunings', '#guitar-tunings'
+    '#hover-sensitivity-value'
   ].map(id => [id, {
     value: '5',
     classList: { toggle(name, active) { this[name] = active; } },
