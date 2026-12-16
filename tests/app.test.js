@@ -18,8 +18,7 @@ function createHarness() {
   const elements = Object.fromEntries([
     '#sustain', '#volume', '#hover-sensitivity', '.signal', '#audio-status', '#string-name', '#frequency',
     '#pluck-button', '#damp-button', '#sustain-value', '#volume-value',
-    '#hover-sensitivity-value',
-    '#bass-tunings', '#guitar-tunings'
+    '#hover-sensitivity-value'
   ].map(id => [id, {
     value: '5',
     classList: { toggle(name, active) { this[name] = active; } },
@@ -69,6 +68,7 @@ function createHarness() {
   let onFretSelect;
   let onStringSelect;
   let onPluck;
+  let onPluckPositionChange;
   runInNewContext(`${fretSource}\n${source}`, {
     document,
     navigator: { userActivation },
@@ -77,6 +77,7 @@ function createHarness() {
       onFretSelect = callbacks.onFretSelect;
       onStringSelect = callbacks.onStringSelect;
       onPluck = callbacks.onPluck;
+      onPluckPositionChange = callbacks.onPluckPositionChange;
       return {
         setFret: number => selected.push(number),
         getPluckPosition: () => viewState.position,
@@ -110,6 +111,10 @@ function createHarness() {
     selectTick: number => onFretSelect(number),
     selectString: tuning => onStringSelect(tuning),
     pluckFromView: () => onPluck(),
+    movePluckPosition(position) {
+      viewState.position = position;
+      onPluckPositionChange(position);
+    },
     press(key, target = { tagName: 'BODY' }, options = {}) {
       const event = {
         key, code: key, target, repeat: false,
@@ -203,6 +208,22 @@ describe('App controls', () => {
     assert.equal(app.audioState.settings.at(-1).position, 0.8);
   });
 
+  test('pointer position stays in state until switching instruments', async () => {
+    const app = createHarness();
+    app.movePluckPosition(0.35);
+    app.press('a');
+    app.press('5');
+    assert.equal(app.audioState.settings.at(-1).position, 0.35);
+    assert.equal(app.audioState.settings.at(-1).frequency, 55 * 2 ** (5 / 12));
+
+    app.selectString('B3');
+    assert.equal(app.viewState.position, 0.8);
+    assert.equal(app.elements['#string-name'].textContent, 'E4');
+    await app.pluckFromView();
+    assert.equal(app.audioState.settings.at(-1).position, 0.8);
+    assert.equal(app.audioState.settings.at(-1).instrument, 'guitar');
+  });
+
   test('playback errors are shown and a successful retry clears the error', async () => {
     const app = createHarness();
     const error = new Error('Audio unavailable');
@@ -249,6 +270,15 @@ describe('Fret keyboard shortcuts', () => {
     for (const [actual, expected] of app.plucks.map((value, i) => [value, [55, 82.41, 130.81, 41.20][i]])) {
       assert.ok(Math.abs(actual - expected) < 0.01);
     }
+  });
+
+  test('selecting the same fret again plucks without rerendering it', () => {
+    const app = createHarness();
+    app.press('5');
+    app.press('5');
+    assert.equal(app.plucks.length, 2);
+    assert.deepEqual(app.selected, [5]);
+    assert.equal(app.frets[5]['aria-pressed'], 'true');
   });
 
   describe('Instrument and tuning selection', () => {
@@ -312,7 +342,8 @@ describe('Fret keyboard shortcuts', () => {
   test('arrow keys move between frets, including repeats, and clamp at both ends', () => {
     const app = createHarness();
     assert.equal(app.press('ArrowLeft').prevented, true);
-    assert.equal(app.selected.at(-1), 0);
+    assert.equal(app.frets[0]['aria-pressed'], 'true');
+    assert.ok(Math.abs(app.plucks.at(-1) - 41.2034) < 0.0001);
     app.press('ArrowRight');
     app.press('ArrowRight', { tagName: 'BODY' }, { repeat: true });
     assert.equal(app.selected.at(-1), 2);
