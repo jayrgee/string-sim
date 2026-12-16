@@ -11,7 +11,9 @@
     "start": "npx serve app",
     "build": "tsc --project tsconfig.json",
     "pretest": "npm run build",
-    "smoketest": "python -m unittest discover -s tests -p browser_smoke.py",
+    "smoketest:pydoll": "cd browser-tests && cd pydoll && python browser_smoke.py",
+    "smoketest:playwright": "cd browser-tests && cd playwright && playwright test",
+    "smoketest:all": "npm run smoketest:pydoll && npm run smoketest:playwright",
     "test": "node --test",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },
@@ -28,6 +30,7 @@
   },
   "homepage": "https://github.com/jayrgee/string-sim#readme",
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "typescript": "^7.0.2"
   }
 }

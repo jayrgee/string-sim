@@ -12,7 +12,7 @@ class BrowserSmokeTest(unittest.IsolatedAsyncioTestCase):
         options.headless = True
         async with Chrome(options=options) as browser:
             tab = await browser.start()
-            await tab.go_to((Path(__file__).resolve().parent.parent / "app" / "index.html").as_uri())
+            await tab.go_to((Path(__file__).resolve().parents[2] / "app" / "index.html").as_uri())
             await tab.query("#string-svg", timeout=5)
 
             point = await tab.execute_script(
@@ -63,7 +63,7 @@ class BrowserSmokeTest(unittest.IsolatedAsyncioTestCase):
         options.headless = True
         async with Chrome(options=options) as browser:
             tab = await browser.start()
-            await tab.go_to((Path(__file__).resolve().parent.parent / "app" / "index.html").as_uri())
+            await tab.go_to((Path(__file__).resolve().parents[2] / "app" / "index.html").as_uri())
 
             note = await tab.query("#string-name", timeout=5)
             self.assertEqual(await note.text(), "E1")

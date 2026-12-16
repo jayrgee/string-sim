@@ -25,21 +25,37 @@ node --test
 
 The tests use Node's built-in test runner; no package installation is needed.
 
-## Browser smoke test
+## Browser smoke tests
 
-The optional browser test requires Python 3.10 or later and Google Chrome. In an
-activated Python virtual environment, install Pydoll and run the test from the
-project directory (on Windows):
+Both optional suites run the same scenarios in headless Google Chrome: initial
+hover activation, string and fret selection, playback status, and mute. Neither
+checks the audible sound. Both open the local HTML file without a server.
+
+The Pydoll suite requires Python 3.10 or later. In an activated Python virtual
+environment, install Pydoll and run the test from the project directory (on Windows):
 
 ```powershell
-python -m pip install -r tests\requirements-browser.txt
-python tests\browser_smoke.py
+python -m pip install -r browser-tests\pydoll\requirements-browser.txt
+python browser-tests\pydoll\browser_smoke.py
 ```
 
 On macOS or Linux, replace the backslashes in those commands with forward slashes.
-With Node.js installed, `npm run smoketest` also runs the test.
-The test opens the local HTML file in headless Chrome and checks instrument and
-fret selection, playback status, and mute. It does not check the audible sound.
+With Node.js installed, `npm run smoketest:pydoll` also runs the Pydoll suite.
+
+The Playwright suite lives in `browser-tests\playwright` and requires Node.js 20
+or later and the project's npm dependencies. From the project directory:
+
+```sh
+npm install
+npm run smoketest:playwright
+```
+
+Playwright uses the installed Google Chrome, so it does not require downloading
+a separate browser. Unlike Pydoll's Python `unittest` suite, Playwright provides
+automatic waiting and test-runner diagnostics.
+
+With both suites' dependencies installed, `npm run smoketest:all` runs Pydoll
+followed by Playwright, stopping if the first suite fails.
 
 ## Design decisions
 
